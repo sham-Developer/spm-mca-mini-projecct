@@ -381,7 +381,7 @@ app.get('/api/projects', async (req, res) => {
       const [projects, clients, users] = await Promise.all([
         db.collection('projects').find({}).sort({ created_at: -1 }).toArray(),
         db.collection('clients').find({}).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
       const clientMap = new Map(clients.map(c => [String(c.id), c]));
@@ -631,7 +631,7 @@ app.get('/api/tasks', async (req, res) => {
       const [tasks, projects, users] = await Promise.all([
         db.collection('tasks').find(filter).sort({ created_at: -1 }).toArray(),
         db.collection('projects').find({}).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
       const projMap = new Map(projects.map(p => [String(p.id), p]));
@@ -796,7 +796,7 @@ app.get('/api/deadline-requests', async (req, res) => {
       const [reqs, tasks, users] = await Promise.all([
         db.collection('deadline_requests').find({}).sort({ created_at: -1 }).toArray(),
         db.collection('tasks').find({}).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
       const taskMap = new Map(tasks.map(t => [String(t.id), t]));
@@ -922,21 +922,29 @@ app.get('/api/reports', async (req, res) => {
   const db = getDb();
   if (db) {
     try {
-      const [reports, tasks, users] = await Promise.all([
+      const [reports, tasks, projects, users] = await Promise.all([
         db.collection('reports').find(filter).sort({ created_at: -1 }).toArray(),
         db.collection('tasks').find({}).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('projects').find({}).toArray(),
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
+      const projMap = new Map(projects.map(p => [String(p.id), p]));
       const taskMap = new Map(tasks.map(t => [String(t.id), t]));
       const userMap = new Map(users.map(u => [String(u.id), u]));
 
       const enriched = reports.map(r => {
         const t = taskMap.get(String(r.task_id));
+        const p = t ? projMap.get(String(t.project_id)) : null;
         const u = userMap.get(String(r.submitted_by));
         return {
           ...sanitizeDoc(r),
-          task: t ? { title: t.title, id: t.id } : null,
+          task: t ? { 
+            title: t.title, 
+            id: t.id,
+            project_id: t.project_id,
+            project: p ? { name: p.name, id: p.id } : null
+          } : null,
           user: u ? { full_name: u.full_name, email: u.email } : null
         };
       });
@@ -948,7 +956,22 @@ app.get('/api/reports', async (req, res) => {
     }
   }
 
-  res.json(reportsStore);
+  const enrichedStore = reportsStore.map(r => {
+    const t = tasksStore.find(x => String(x.id) === String(r.task_id));
+    const p = t ? projectsStore.find(pr => String(pr.id) === String(t.project_id)) : null;
+    const u = usersStore.find(us => String(us.id) === String(r.submitted_by));
+    return {
+      ...r,
+      task: t ? {
+        title: t.title,
+        id: t.id,
+        project_id: t.project_id,
+        project: p ? { name: p.name, id: p.id } : null
+      } : null,
+      user: u ? { full_name: u.full_name, email: u.email } : null
+    };
+  });
+  res.json(enrichedStore);
 });
 
 app.post('/api/reports', async (req, res) => {
@@ -1101,7 +1124,7 @@ app.get('/api/attendance', async (req, res) => {
     try {
       const [attendances, users] = await Promise.all([
         db.collection('attendance').find(filter).sort({ date: -1 }).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
       const userMap = new Map(users.map(u => [String(u.id), u]));
@@ -1186,7 +1209,7 @@ app.get('/api/leaves', async (req, res) => {
     try {
       const [leaves, users] = await Promise.all([
         db.collection('leaves').find(filter).sort({ created_at: -1 }).toArray(),
-        db.collection('users').find({}).toArray()
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray()
       ]);
 
       const userMap = new Map(users.map(u => [String(u.id), u]));
@@ -1308,7 +1331,7 @@ app.get('/api/timesheets/summary', async (req, res) => {
   if (db) {
     try {
       const [users, reports, tasks, attendances, leaves] = await Promise.all([
-        db.collection('users').find({}).toArray(),
+        db.collection('users').find({}, { projection: { documents: 0 } }).toArray(),
         db.collection('reports').find({}).toArray(),
         db.collection('tasks').find({}).toArray(),
         db.collection('attendance').find({}).toArray(),
@@ -1377,15 +1400,74 @@ server.listen(PORT, async () => {
       const db = getDb();
       if (db) {
         console.log('Pre-warming cache for projects, clients, and users...');
-        const [projects, clients, users] = await Promise.all([
+        const [projects, clients, users, tasks, deadlineReqs, reports] = await Promise.all([
           db.collection('projects').find({}).sort({ created_at: -1 }).toArray(),
           db.collection('clients').find({}).sort({ created_at: -1 }).toArray(),
-          db.collection('users').find({}).sort({ created_at: -1 }).toArray()
+          db.collection('users').find({}).sort({ created_at: -1 }).toArray(),
+          db.collection('tasks').find({}).sort({ created_at: -1 }).toArray(),
+          db.collection('deadline_requests').find({}).sort({ created_at: -1 }).toArray(),
+          db.collection('reports').find({}).sort({ created_at: -1 }).toArray()
         ]);
-        setCache('projects:all', sanitizeList(projects));
+        const clientMap = new Map(clients.map(c => [String(c.id), c]));
+        const userMap = new Map(users.map(u => [String(u.id), u]));
+        const projMap = new Map(projects.map(p => [String(p.id), p]));
+        const taskMap = new Map(tasks.map(t => [String(t.id), t]));
+
+        const enrichedProjects = projects.map(p => {
+          const client = clientMap.get(String(p.client_id));
+          const head = userMap.get(String(p.project_head_id));
+          return {
+            ...sanitizeDoc(p),
+            client_name: client ? client.name : null,
+            client_company: client ? client.company : null,
+            project_head_name: head ? head.full_name : null,
+            project_head_email: head ? head.email : null
+          };
+        });
+
+        const enrichedTasks = tasks.map(t => {
+          const proj = projMap.get(String(t.project_id));
+          const user = userMap.get(String(t.assigned_to));
+          return {
+            ...sanitizeDoc(t),
+            project: proj ? { name: proj.name, id: proj.id } : null,
+            assigned_user: user ? { full_name: user.full_name, email: user.email, id: user.id } : null
+          };
+        });
+
+        const enrichedDeadlineReqs = deadlineReqs.map(r => {
+          const t = taskMap.get(String(r.task_id));
+          const u = userMap.get(String(r.requested_by));
+          return {
+            ...sanitizeDoc(r),
+            task: t ? { title: t.title, id: t.id } : null,
+            user: u ? { full_name: u.full_name, email: u.email } : null
+          };
+        });
+
+        const enrichedReports = reports.map(r => {
+          const t = taskMap.get(String(r.task_id));
+          const p = t ? projMap.get(String(t.project_id)) : null;
+          const u = userMap.get(String(r.submitted_by));
+          return {
+            ...sanitizeDoc(r),
+            task: t ? { 
+              title: t.title, 
+              id: t.id,
+              project_id: t.project_id,
+              project: p ? { name: p.name, id: p.id } : null
+            } : null,
+            user: u ? { full_name: u.full_name, email: u.email } : null
+          };
+        });
+
+        setCache('projects:all', enrichedProjects);
         setCache('clients:all', sanitizeList(clients));
         setCache('users:all', sanitizeList(users, true));
         setCache('users:all:full', sanitizeList(users, false));
+        setCache('tasks:all:all', enrichedTasks);
+        setCache('deadline_requests:all', enrichedDeadlineReqs);
+        setCache('reports:all:all', enrichedReports);
         console.log('Cache pre-warmed successfully.');
       }
     } catch (e) {

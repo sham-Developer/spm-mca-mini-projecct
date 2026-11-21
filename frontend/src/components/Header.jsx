@@ -405,7 +405,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
 
   return (
     <>
-      <header className="bg-white border-b-2 border-slate-350 h-16 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-10 shadow-xs min-h-[60px]">
+      <header className="bg-white border-b border-[#555555] h-16 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-10 shadow-xs min-h-[60px]">
         <div className="flex items-center gap-3 min-w-0 flex-1 pr-4">
           <button 
             onClick={onMenuClick}
@@ -423,14 +423,14 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
           {/* ATTENDANCE MODAL TRIGGER BUTTON */}
           <button
             onClick={() => setIsAttModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 hover:border-slate-500 text-slate-950 rounded-lg text-[12.5px] font-semibold transition-all shadow-xs cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-[#555555] hover:border-[#333333] text-slate-950 rounded-lg text-[12.5px] font-semibold transition-all shadow-xs cursor-pointer"
             title="Open Attendance Tracker & In/Out Marker"
           >
             <Clock size={15} className="text-orange-700 stroke-[2.6]" />
             <span className="hidden sm:inline">Attendance</span>
           </button>
 
-          <div className="hidden md:flex items-center gap-2 text-slate-950 text-[13px] bg-slate-100 px-3 py-1.5 rounded-lg border-2 border-slate-400 font-medium">
+          <div className="hidden md:flex items-center gap-2 text-slate-950 text-[13px] bg-slate-100 px-3 py-1.5 rounded-lg border border-[#555555] font-medium">
             <Calendar size={14} className="stroke-[2.2] text-slate-800" />
             <span>{today}</span>
           </div>
@@ -438,7 +438,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
           <div className="relative">
             <button 
               onClick={() => setIsOpen(!isOpen)}
-              className="relative w-9 h-9 flex items-center justify-center text-slate-950 hover:text-black bg-slate-100 rounded-lg border-2 border-slate-400 hover:bg-slate-200 transition-colors cursor-pointer"
+              className="relative w-9 h-9 flex items-center justify-center text-slate-950 hover:text-black bg-slate-100 rounded-lg border border-[#555555] hover:bg-slate-200 transition-colors cursor-pointer"
             >
               <Bell size={18} className="stroke-[2.2]" />
               {unreadCount > 0 && (
@@ -588,7 +588,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                   {/* Top user summary */}
                   <div className="p-4 bg-slate-100 border-b-2 border-slate-300">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-700 to-indigo-700 text-white flex items-center justify-center font-semibold text-sm shadow-xs shrink-0">
+                      <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-orange-600 to-amber-600 text-white flex items-center justify-center font-semibold text-sm shadow-xs shrink-0">
                         {initials}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -599,7 +599,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                           {profileData?.email || user?.email}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1.5">
-                          <span className="px-2 py-0.5 bg-blue-100 text-blue-900 border border-blue-400 text-[10px] font-semibold uppercase tracking-wider rounded-md">
+                          <span className="px-2 py-0.5 bg-orange-100 text-orange-900 border border-orange-400 text-[10px] font-semibold uppercase tracking-wider rounded-md">
                             {profileData?.role?.replace('_', ' ') || user?.role}
                           </span>
                           <span className="px-2 py-0.5 bg-emerald-100 text-emerald-950 border border-emerald-400 text-[10px] font-semibold uppercase tracking-wider rounded-md">
@@ -638,7 +638,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                         setIsProfileDropdownOpen(false);
                         handleOpenProfile();
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-blue-100 hover:bg-blue-200 text-blue-900 border-2 border-blue-400 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-orange-100 hover:bg-orange-200 text-orange-950 border-2 border-orange-400 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <span>View Full Profile</span>
                       <ArrowUpRight size={14} className="stroke-[2.5]" />

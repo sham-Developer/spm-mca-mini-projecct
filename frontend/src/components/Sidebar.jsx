@@ -46,12 +46,12 @@ export default function Sidebar({ user, onLogout, isOpen, setIsOpen }) {
       {/* Brand Header */}
       <div className="p-5 border-b-2 border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-tr from-blue-700 to-indigo-700 rounded-xl flex items-center justify-center font-semibold text-lg text-white shadow-md shadow-blue-600/30">
+          <div className="w-10 h-10 bg-gradient-to-tr from-orange-600 to-amber-600 rounded-xl flex items-center justify-center font-semibold text-lg text-white shadow-md shadow-orange-600/30">
             N
           </div>
           <div>
             <h1 className="font-semibold text-[17px] text-slate-950 tracking-tight leading-none">NexTask</h1>
-            <span className="text-[10px] font-semibold text-blue-800 uppercase tracking-wider bg-blue-100 border border-blue-300 px-1.5 py-0.5 rounded-md inline-block mt-1">Enterprise Suite</span>
+            <span className="text-[10px] font-semibold text-orange-800 uppercase tracking-wider bg-orange-100 border border-orange-300 px-1.5 py-0.5 rounded-md inline-block mt-1">Enterprise Suite</span>
           </div>
         </div>
         <button 
@@ -75,7 +75,7 @@ export default function Sidebar({ user, onLogout, isOpen, setIsOpen }) {
             className={({ isActive }) => 
               `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-all duration-150 cursor-pointer ${
                 isActive 
-                  ? 'bg-blue-100 text-blue-900 font-semibold border-2 border-blue-400 shadow-sm' 
+                  ? 'bg-orange-100 text-orange-900 font-semibold border-2 border-orange-400 shadow-sm' 
                   : 'text-slate-800 hover:bg-slate-100 hover:text-slate-950 border border-transparent'
               }`
             }
@@ -85,7 +85,7 @@ export default function Sidebar({ user, onLogout, isOpen, setIsOpen }) {
                 <link.icon 
                   size={19} 
                   className={`shrink-0 transition-colors ${
-                    isActive ? 'text-blue-700 stroke-[2.4]' : 'text-slate-600 group-hover:text-slate-900 stroke-[2]'
+                    isActive ? 'text-orange-600 stroke-[2.4]' : 'text-slate-600 group-hover:text-slate-900 stroke-[2]'
                   }`} 
                 />
                 <span>{link.name}</span>

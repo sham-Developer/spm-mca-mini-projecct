@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Users, 
   UserPlus, 
@@ -54,7 +55,7 @@ export default function HRManagement({ user }) {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 7;
 
   // Form states
   const [employeeId, setEmployeeId] = useState('');
@@ -84,6 +85,7 @@ export default function HRManagement({ user }) {
   // Documents Grid View & Detailed Modal States
   const [isDocsModalOpen, setIsDocsModalOpen] = useState(false);
   const [docsModalEmployee, setDocsModalEmployee] = useState(null);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [selectedDetailDoc, setSelectedDetailDoc] = useState(null);
   const [selectedDetailDocIndex, setSelectedDetailDocIndex] = useState(null);
   const [isEditingDoc, setIsEditingDoc] = useState(false);
@@ -131,7 +133,7 @@ export default function HRManagement({ user }) {
     }
   };
 
-  // Tabs State: 'directory', 'attendance', 'leaves', 'timesheets'
+  // Tabs State: 'directory', 'leaves', 'timesheets'
   const [activeTab, setActiveTab] = useState('directory');
 
   // Attendance State
@@ -169,8 +171,8 @@ export default function HRManagement({ user }) {
 
   const fetchAttendance = async (date) => {
     try {
-      const targetDate = date || selectedAttDate;
-      const res = await fetch(`${API_URL}/attendance?date=${targetDate}`);
+      const url = date ? `${API_URL}/attendance?date=${date}` : `${API_URL}/attendance`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         setAttendanceRecords(data || []);
@@ -647,6 +649,7 @@ export default function HRManagement({ user }) {
   const openDocsModal = async (emp) => {
     setDocsModalEmployee(emp);
     setIsDocsModalOpen(true);
+    setIsLoadingDocs(true);
     setSelectedDetailDoc(null);
     setSelectedDetailDocIndex(null);
     setIsEditingDoc(false);
@@ -670,11 +673,14 @@ export default function HRManagement({ user }) {
       }
     } catch (err) {
       console.warn('Could not fetch full user documents:', err.message);
+    } finally {
+      setIsLoadingDocs(false);
     }
   };
 
   const closeDocsModal = () => {
     setIsDocsModalOpen(false);
+    setIsLoadingDocs(false);
     setDocsModalEmployee(null);
     setSelectedDetailDoc(null);
     setSelectedDetailDocIndex(null);
@@ -898,44 +904,36 @@ export default function HRManagement({ user }) {
       `}</style>
 
       {/* TOP HR WORKSPACE TABS WITH ACTIONS INLINE (Tabs on left, Actions on right) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-300 pb-2">
-        <div className="flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-slate-300">
+        <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1 -mb-[2px]">
           <button
             onClick={() => setActiveTab('directory')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-3 text-[13.5px] font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'directory'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
+                ? 'border-orange-600 text-orange-600 bg-orange-50/50'
+                : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
             }`}
           >
-            <Users size={16} />
+            <Users size={16} className={activeTab === 'directory' ? 'text-orange-600' : 'text-slate-600'} />
             <span>Employee Directory</span>
-            <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'directory' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-900'}`}>
+            <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+              activeTab === 'directory'
+                ? 'bg-orange-600 text-white'
+                : 'bg-slate-200 text-slate-800'
+            }`}>
               {employees.length}
             </span>
           </button>
 
           <button
-            onClick={() => { setActiveTab('attendance'); fetchAttendance(selectedAttDate); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'attendance'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
-            }`}
-          >
-            <CalendarDays size={16} />
-            <span>Attendance Tracker</span>
-          </button>
-
-          <button
             onClick={() => { setActiveTab('leaves'); fetchLeaves(); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-3 text-[13.5px] font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'leaves'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
+                ? 'border-orange-600 text-orange-600 bg-orange-50/50'
+                : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
             }`}
           >
-            <Clock size={16} />
+            <Clock size={16} className={activeTab === 'leaves' ? 'text-orange-600' : 'text-slate-600'} />
             <span>Leave Management</span>
             {leaveRecords.filter(l => l.status === 'pending').length > 0 && (
               <span className="bg-orange-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-semibold">
@@ -945,23 +943,23 @@ export default function HRManagement({ user }) {
           </button>
 
           <button
-            onClick={() => { setActiveTab('timesheets'); fetchEmployeeReports(); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+            onClick={() => { setActiveTab('timesheets'); fetchEmployeeReports(); fetchAttendance(); }}
+            className={`flex items-center gap-2 px-4 py-3 text-[13.5px] font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'timesheets'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
+                ? 'border-orange-600 text-orange-600 bg-orange-50/50'
+                : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
             }`}
           >
-            <Timer size={16} />
+            <Timer size={16} className={activeTab === 'timesheets' ? 'text-orange-600' : 'text-slate-600'} />
             <span>Employee Reports</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto mb-2">
           {activeTab === 'leaves' && (
             <button
               onClick={() => setIsLeaveModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-[13px] font-medium transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer whitespace-nowrap"
             >
               <Plus size={15} />
               <span>Apply Leave</span>
@@ -970,9 +968,9 @@ export default function HRManagement({ user }) {
           {activeTab === 'directory' && (
             <button
               onClick={openAddModal}
-              className="flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer whitespace-nowrap"
             >
-              <UserPlus size={15} className="stroke-[2.5]" />
+              <UserPlus size={16} className="stroke-[2.5]" />
               <span>Add Employee</span>
             </button>
           )}
@@ -1043,45 +1041,55 @@ export default function HRManagement({ user }) {
       <div className="rounded-2xl space-y-3 md:space-y-0 md:flex md:items-center md:justify-between gap-4 animate-fade-in-fast">
         
         {/* Left Side: Search Keyword */}
-        <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3.5 py-1.5 shadow-inner flex-1 max-w-md">
-          <Search size={16} className="text-slate-900 mr-2" />
+        <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3.5 py-2.5 shadow-2xs flex-1 max-w-md">
+          <Search size={18} className="text-slate-700 mr-2.5 shrink-0" />
           <input 
             type="text" 
             placeholder="Search by name, email, designation..." 
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-            className="w-full bg-transparent text-[13px] text-slate-950 focus:outline-none placeholder:text-slate-900 font-medium py-1 border-none"
+            className="w-full bg-transparent text-[14px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium border-none"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => { setSearchTerm(''); setCurrentPage(1); }}
+              className="text-slate-500 hover:text-slate-950 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer shrink-0 ml-1.5"
+              title="Clear search"
+            >
+              <X size={16} className="stroke-[2.5]" />
+            </button>
+          )}
         </div>
 
         {/* Right Side: Joining Date Range Filters & Clear Button */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3 py-1 text-[12px] font-semibold text-slate-950">
-            <span className="text-slate-900 font-medium">Joined From:</span>
+          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+            <span className="text-slate-700 font-medium">Joined From:</span>
             <input 
               type="date"
               value={filterStartDate}
               onChange={(e) => { setFilterStartDate(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent border-none text-[12px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
+              className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
             />
           </div>
 
-          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3 py-1 text-[12px] font-semibold text-slate-950">
-            <span className="text-slate-900 font-medium">To:</span>
+          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+            <span className="text-slate-700 font-medium">To:</span>
             <input 
               type="date"
               value={filterEndDate}
               onChange={(e) => { setFilterEndDate(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent border-none text-[12px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
+              className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
             />
           </div>
 
           {(searchTerm || filterStartDate || filterEndDate) && (
             <button
               onClick={clearFilters}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-950 border border-slate-400 rounded-xl text-[12px] font-semibold transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-950 border border-slate-400 rounded-xl text-[13px] font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
             >
-              <FilterX size={14} />
+              <FilterX size={15} />
               <span>Reset</span>
             </button>
           )}
@@ -1221,135 +1229,7 @@ export default function HRManagement({ user }) {
       </>
       )}
 
-      {/* 2. ATTENDANCE TRACKER TAB */}
-      {activeTab === 'attendance' && (
-        <div className="space-y-4 animate-fade-in-fast">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-300 rounded-2xl p-4 shadow-sm">
-            <div>
-              <h3 className="text-[17px] font-semibold text-slate-950">Daily Attendance Log</h3>
-              <p className="text-[12px] text-slate-900 font-normal">Monitor check-in status, work location, and operational remarks</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[12px] font-medium text-slate-900">Select Date:</span>
-              <input
-                type="date"
-                value={selectedAttDate}
-                onChange={(e) => {
-                  setSelectedAttDate(e.target.value);
-                  fetchAttendance(e.target.value);
-                }}
-                className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-[13px] font-medium text-slate-950 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-[20px] overflow-hidden shadow-md">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#3715ca] text-white">
-                    <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[180px]">Employee</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-36">Status</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-32">Work Mode</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[170px]">Morning (In / Out)</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[170px]">Afternoon (In / Out)</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[160px]">Notes</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-24">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.map((emp, idx) => {
-                    const record = attendanceRecords.find(a => String(a.user_id) === String(emp.id));
-                    const currentStatus = attStatusForm[emp.id] || record?.status || 'present';
-                    const currentMode = attWorkModeForm[emp.id] || record?.work_mode || 'office';
-                    const currentNotes = attNotesForm[emp.id] !== undefined ? attNotesForm[emp.id] : (record?.notes || '');
-                    const isSaving = attSavingUserId === emp.id;
-
-                    const mIn = record?.morning_in || record?.check_in || '--';
-                    const mOut = record?.morning_out || '--';
-                    const aIn = record?.afternoon_in || '--';
-                    const aOut = record?.afternoon_out || record?.check_out || '--';
-
-                    return (
-                      <tr key={emp.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300 text-center">
-                          {idx + 1}
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300">
-                          <span className="block text-[14px] font-medium text-slate-950">{emp.full_name}</span>
-                          <span className="block text-[11.5px] font-normal text-slate-900">{emp.designation || 'Staff'} &bull; {emp.department}</span>
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300">
-                          <select
-                            value={currentStatus}
-                            onChange={(e) => setAttStatusForm({ ...attStatusForm, [emp.id]: e.target.value })}
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-slate-950 focus:outline-none"
-                          >
-                            <option value="present">Present</option>
-                            <option value="absent">Absent</option>
-                            <option value="half_day">Half Day</option>
-                            <option value="on_leave">On Leave</option>
-                            <option value="holiday">Holiday</option>
-                          </select>
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300">
-                          <select
-                            value={currentMode}
-                            onChange={(e) => setAttWorkModeForm({ ...attWorkModeForm, [emp.id]: e.target.value })}
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-slate-950 focus:outline-none"
-                          >
-                            <option value="office">In Office</option>
-                            <option value="remote">Remote (WFH)</option>
-                            <option value="hybrid">Hybrid</option>
-                          </select>
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300 text-[12px]">
-                          <div className="flex items-center gap-1 font-semibold text-slate-950">
-                            <span className="text-emerald-700 font-semibold">In:</span> {mIn}
-                          </div>
-                          <div className="flex items-center gap-1 text-slate-700 font-medium mt-0.5">
-                            <span className="text-amber-700 font-semibold">Out:</span> {mOut}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300 text-[12px]">
-                          <div className="flex items-center gap-1 font-semibold text-slate-950">
-                            <span className="text-indigo-700 font-semibold">In:</span> {aIn}
-                          </div>
-                          <div className="flex items-center gap-1 text-slate-700 font-medium mt-0.5">
-                            <span className="text-rose-700 font-semibold">Out:</span> {aOut}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300">
-                          <input
-                            type="text"
-                            placeholder="Optional notes..."
-                            value={currentNotes}
-                            onChange={(e) => setAttNotesForm({ ...attNotesForm, [emp.id]: e.target.value })}
-                            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-[12px] font-normal text-slate-950 focus:outline-none"
-                          />
-                        </td>
-                        <td className="px-4 py-3 border border-slate-300 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveAttendance(emp.id)}
-                            disabled={isSaving}
-                            className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[12px] font-medium transition-all cursor-pointer shadow-xs"
-                          >
-                            {isSaving ? 'Saving...' : 'Update'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. LEAVE MANAGEMENT TAB */}
+      {/* 2. LEAVE MANAGEMENT TAB */}
       {activeTab === 'leaves' && (
         <div className="space-y-4 animate-fade-in-fast">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-300 rounded-2xl p-4 shadow-sm">
@@ -1530,79 +1410,59 @@ export default function HRManagement({ user }) {
                         { label: 'Date', key: 'date' },
                         { label: 'Employee Name', key: 'name' },
                         { label: 'Designation / Dept', key: 'dept' },
+                        { label: 'Morning In/Out', key: 'morning_io' },
+                        { label: 'Afternoon In/Out', key: 'afternoon_io' },
                         { label: 'Total Hours Worked', key: 'hours' },
                         { label: 'Project Name', key: 'project' },
                         { label: 'Task Name', key: 'task' },
                         { label: 'Report Put / Content', key: 'report' },
                         { label: 'Progress (%)', key: 'progress' }
                       ];
-                      const rows = filteredReports.map((r, idx) => ({
-                        sno: idx + 1,
-                        date: formatDateToDMY(r.created_at),
-                        name: r.user?.full_name || 'Staff Member',
-                        dept: `${r.user?.designation || 'Staff'} - ${r.user?.department || 'General'}`,
-                        hours: `${r.hours_spent || 0} hrs`,
-                        project: r.task?.project?.name || 'General Project',
-                        task: r.task?.title || 'Ad-hoc Assignment',
-                        report: r.content || '',
-                        progress: `${r.progress || 0}%`
-                      }));
+                      const rows = filteredReports.map((r, idx) => {
+                        const repDateStr = r.created_at ? r.created_at.split('T')[0] : '';
+                        const att = attendanceRecords.find(a => {
+                          const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
+                          const rUserId = String(r.submitted_by || r.user?.id || '');
+                          if (aUserId !== rUserId) return false;
+                          const aDateStr = a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date) : '';
+                          return aDateStr === repDateStr;
+                        });
+                        const mIn = att?.morning_in || att?.check_in || '--';
+                        const mOut = att?.morning_out || '--';
+                        const aIn = att?.afternoon_in || '--';
+                        const aOut = att?.afternoon_out || att?.check_out || '--';
+
+                        return {
+                          sno: idx + 1,
+                          date: formatDateToDMY(r.created_at),
+                          name: r.user?.full_name || 'Staff Member',
+                          dept: `${r.user?.designation || 'Staff'} - ${r.user?.department || 'General'}`,
+                          morning_io: `In: ${mIn} | Out: ${mOut}`,
+                          afternoon_io: `In: ${aIn} | Out: ${aOut}`,
+                          hours: `${r.hours_spent || 0} hrs`,
+                          project: r.task?.project?.name || 'General Project',
+                          task: r.task?.title || 'Ad-hoc Assignment',
+                          report: r.content || '',
+                          progress: `${r.progress || 0}%`
+                        };
+                      });
                       exportToCSV({
-                        filename: 'employee_daily_reports.csv',
+                        filename: 'employee_daily_reports.xlsx',
+                        sheetName: 'Daily Reports',
+                        title: 'Employee Daily Work Reports',
                         headers,
                         rows
                       });
                     }}
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 rounded-xl text-[12px] font-semibold cursor-pointer shadow-xs active:scale-95"
-                    title="Export Filtered Reports to CSV"
+                    title="Export Filtered Reports to Excel"
                   >
                     <FileSpreadsheet size={13} className="text-emerald-600" />
-                    <span>Export CSV</span>
+                    <span>Export Excel</span>
                   </button>
 
                   <button
-                    type="button"
-                    onClick={() => {
-                      const headers = [
-                        { label: '#', align: 'center' },
-                        { label: 'Date', align: 'center' },
-                        { label: 'Employee', align: 'left' },
-                        { label: 'Hours', align: 'center' },
-                        { label: 'Project', align: 'left' },
-                        { label: 'Task Name', align: 'left' },
-                        { label: 'Report Put', align: 'left' }
-                      ];
-                      const rows = filteredReports.map((r, idx) => [
-                        idx + 1,
-                        formatDateToDMY(r.created_at),
-                        r.user?.full_name || 'Staff',
-                        `${r.hours_spent || 0}h`,
-                        r.task?.project?.name || 'General Project',
-                        r.task?.title || 'Task',
-                        r.content || ''
-                      ]);
-                      const totalHours = filteredReports.reduce((sum, r) => sum + (Number(r.hours_spent) || 0), 0);
-                      exportToPDF({
-                        title: 'Employee Daily Work Reports',
-                        subtitle: 'Comprehensive daily activity and task execution log',
-                        summaryStats: [
-                          { label: 'Total Reports', value: filteredReports.length },
-                          { label: 'Total Hours Logged', value: `${totalHours} hrs` },
-                          { label: 'Active Employees', value: new Set(filteredReports.map(r => r.submitted_by)).size }
-                        ],
-                        headers,
-                        rows
-                      });
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12px] font-semibold cursor-pointer shadow-sm shadow-orange-600/20 active:scale-95"
-                    title="Export Formatted PDF"
-                  >
-                    <FileText size={13} />
-                    <span>Export PDF</span>
-                  </button>
-
-                  <button
-                    onClick={fetchEmployeeReports}
+                    onClick={() => { fetchEmployeeReports(); fetchAttendance(); }}
                     className="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-[12px] font-medium text-slate-950 hover:bg-slate-50 cursor-pointer shadow-xs"
                     title="Refresh Reports"
                   >
@@ -1612,43 +1472,48 @@ export default function HRManagement({ user }) {
               </div>
 
               {/* Filter controls row */}
-              <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-slate-200">
+              <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-slate-200">
                 {/* Search */}
-                <div className="flex items-center bg-white border border-slate-300 rounded-xl px-3 py-1.5 shadow-xs flex-1 min-w-[220px]">
-                  <Search size={14} className="text-slate-600 mr-2 shrink-0" />
+                <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3.5 py-2.5 shadow-2xs flex-1 min-w-[240px]">
+                  <Search size={18} className="text-slate-700 mr-2.5 shrink-0" />
                   <input
                     type="text"
                     placeholder="Search by employee, task, project, report..."
                     value={reportSearchTerm}
                     onChange={(e) => { setReportSearchTerm(e.target.value); setReportsCurrentPage(1); }}
-                    className="bg-transparent text-[12.5px] text-slate-950 placeholder-slate-400 focus:outline-none w-full font-normal"
+                    className="w-full bg-transparent text-[14px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium border-none"
                   />
                   {reportSearchTerm && (
-                    <button onClick={() => setReportSearchTerm('')} className="text-slate-500 hover:text-black shrink-0">
-                      <X size={13} />
+                    <button
+                      type="button"
+                      onClick={() => { setReportSearchTerm(''); setReportsCurrentPage(1); }}
+                      className="text-slate-500 hover:text-slate-950 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer shrink-0 ml-1.5"
+                      title="Clear search"
+                    >
+                      <X size={16} className="stroke-[2.5]" />
                     </button>
                   )}
                 </div>
 
                 {/* Date Filter */}
-                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-xs">
-                  <span className="text-[11.5px] font-semibold text-slate-600">Date:</span>
+                <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+                  <span className="text-slate-700 font-medium">Date:</span>
                   <input
                     type="date"
                     value={reportFilterDate}
                     onChange={(e) => { setReportFilterDate(e.target.value); setReportsCurrentPage(1); }}
-                    className="bg-transparent text-[12px] text-slate-950 font-medium focus:outline-none cursor-pointer"
+                    className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
                     title="Filter by report date"
                   />
                 </div>
 
                 {/* Employee Filter */}
-                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-xs">
-                  <span className="text-[11.5px] font-semibold text-slate-600">Employee:</span>
+                <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+                  <span className="text-slate-700 font-medium">Employee:</span>
                   <select
                     value={reportFilterUser}
                     onChange={(e) => { setReportFilterUser(e.target.value); setReportsCurrentPage(1); }}
-                    className="bg-transparent text-[12px] text-slate-950 font-medium focus:outline-none cursor-pointer max-w-[150px]"
+                    className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer max-w-[170px]"
                   >
                     <option value="all">All Members</option>
                     {employees.map(emp => (
@@ -1660,7 +1525,7 @@ export default function HRManagement({ user }) {
                 {(reportSearchTerm || reportFilterDate || reportFilterUser !== 'all') && (
                   <button
                     onClick={() => { setReportSearchTerm(''); setReportFilterDate(''); setReportFilterUser('all'); setReportsCurrentPage(1); }}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12px] font-medium border border-slate-300 cursor-pointer transition-colors"
+                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[13px] font-medium border border-slate-400 cursor-pointer transition-colors shadow-2xs"
                   >
                     Clear Filters
                   </button>
@@ -1682,23 +1547,36 @@ export default function HRManagement({ user }) {
                         <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-32">Date</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[190px]">Employee Name</th>
-                        <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-36">Total Hrs Worked</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[165px]">Morning (In / Out)</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[165px]">Afternoon (In / Out)</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-32">Total Hrs Worked</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[170px]">Project Name</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[200px]">Task Name</th>
-                        <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[280px]">Report Put</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[260px]">Report Put</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {currentReports.map((report, idx) => (
+                      {currentReports.map((report, idx) => {
+                        const repDateStr = report.created_at ? report.created_at.split('T')[0] : '';
+                        const att = attendanceRecords.find(a => {
+                          const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
+                          const rUserId = String(report.submitted_by || report.user?.id || '');
+                          if (aUserId !== rUserId) return false;
+                          const aDateStr = a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date) : '';
+                          return aDateStr === repDateStr;
+                        });
+                        const mIn = att?.morning_in || att?.check_in || '--';
+                        const mOut = att?.morning_out || '--';
+                        const aIn = att?.afternoon_in || '--';
+                        const aOut = att?.afternoon_out || att?.check_out || '--';
+
+                        return (
                         <tr key={report.id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300 text-center">
                             {reportStartIndex + idx + 1}
                           </td>
-                          <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950 whitespace-nowrap">
-                            <span className="block font-medium">{formatDateToDMY(report.created_at)}</span>
-                            <span className="text-[10.5px] text-slate-600">
-                              {report.created_at ? new Date(report.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                            </span>
+                          <td className="px-4 py-3 border border-slate-300 text-[13px] font-medium text-slate-950 whitespace-nowrap">
+                            <span>{formatDateToDMY(report.created_at)}</span>
                           </td>
                           <td className="px-4 py-3 border border-slate-300">
                             <div className="flex items-center gap-2.5">
@@ -1713,6 +1591,22 @@ export default function HRManagement({ user }) {
                                   {report.user?.department || 'Staff'} &bull; <span className="capitalize">{report.user?.role?.replace('_', ' ') || 'Member'}</span>
                                 </span>
                               </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 border border-slate-300 text-[12px]">
+                            <div className="flex items-center gap-1 font-semibold text-slate-950">
+                              <span className="text-emerald-700 font-semibold">In:</span> {mIn}
+                            </div>
+                            <div className="flex items-center gap-1 text-slate-700 font-medium mt-0.5">
+                              <span className="text-amber-700 font-semibold">Out:</span> {mOut}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 border border-slate-300 text-[12px]">
+                            <div className="flex items-center gap-1 font-semibold text-slate-950">
+                              <span className="text-indigo-700 font-semibold">In:</span> {aIn}
+                            </div>
+                            <div className="flex items-center gap-1 text-slate-700 font-medium mt-0.5">
+                              <span className="text-rose-700 font-semibold">Out:</span> {aOut}
                             </div>
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-center">
@@ -1756,10 +1650,11 @@ export default function HRManagement({ user }) {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                       {filteredReports.length === 0 && (
                         <tr>
-                          <td colSpan="7" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
+                          <td colSpan="9" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
                             No employee daily reports recorded under the current criteria.
                           </td>
                         </tr>
@@ -1826,29 +1721,44 @@ export default function HRManagement({ user }) {
       })()}
 
       {/* MODAL FOR APPLYING LEAVE */}
-      {isLeaveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-fade-in-fast">
-          <div className="w-full max-w-md bg-white border border-slate-400 rounded-2xl shadow-2xl p-6 text-slate-950 relative animate-scale-up space-y-4">
-            <button
-              onClick={() => setIsLeaveModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-900 hover:text-black bg-slate-50 hover:bg-slate-100 p-1.5 rounded-lg border border-slate-300 cursor-pointer"
-            >
-              <X size={16} />
-            </button>
+      {isLeaveModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-md bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <Calendar size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Apply for Leave</h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">
+                    Submit formal leave request for approval
+                  </p>
+                </div>
+              </div>
 
-            <div>
-              <h3 className="text-[17px] font-semibold text-slate-950">Apply for Leave</h3>
-              <p className="text-[12px] text-slate-900 font-normal">Submit formal leave request for approval</p>
+              {/* CLOSE BUTTON */}
+              <button
+                type="button"
+                onClick={() => setIsLeaveModalOpen(false)}
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            <form onSubmit={handleSubmitLeave} className="space-y-3.5 pt-1">
+            <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+            <form onSubmit={handleSubmitLeave} className="space-y-3.5">
               <div>
                 <label className="block text-[11px] font-medium text-slate-900 mb-1">Select Employee</label>
                 <select
                   required
                   value={leaveUserId}
                   onChange={(e) => setLeaveUserId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 >
                   <option value="">-- Choose employee --</option>
                   {employees.map(emp => (
@@ -1862,7 +1772,7 @@ export default function HRManagement({ user }) {
                 <select
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 >
                   <option value="casual">Casual Leave</option>
                   <option value="sick">Sick Leave</option>
@@ -1882,7 +1792,7 @@ export default function HRManagement({ user }) {
                     required
                     value={leaveStartDate}
                     onChange={(e) => setLeaveStartDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[12px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                    className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[12.5px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
                 <div>
@@ -1892,7 +1802,7 @@ export default function HRManagement({ user }) {
                     required
                     value={leaveEndDate}
                     onChange={(e) => setLeaveEndDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[12px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                    className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[12.5px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -1905,7 +1815,7 @@ export default function HRManagement({ user }) {
                   required
                   value={leaveDays}
                   onChange={(e) => setLeaveDays(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -1917,30 +1827,32 @@ export default function HRManagement({ user }) {
                   placeholder="Specify brief reason..."
                   value={leaveReason}
                   onChange={(e) => setLeaveReason(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsLeaveModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12px] font-medium border border-slate-300 cursor-pointer"
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[12.5px] font-semibold border border-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingLeave}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12px] font-medium shadow-xs cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12.5px] font-semibold shadow-md shadow-orange-600/20 cursor-pointer flex items-center gap-1.5"
                 >
                   {submittingLeave && <div className="animate-spin rounded-full h-3 w-3 border-t-2 border-white"></div>}
                   <span>Submit Application</span>
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       </div>
 
@@ -2379,7 +2291,29 @@ export default function HRManagement({ user }) {
 
             {/* GRID VIEW BODY */}
             <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50">
-              {docsModalEmployee.documents && docsModalEmployee.documents.length > 0 ? (
+              {isLoadingDocs ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="bg-white border border-slate-300 rounded-xl p-3.5 shadow-sm space-y-3 animate-pulse">
+                      <div className="w-full h-32 rounded-lg bg-slate-200 flex items-center justify-center">
+                        <FileText size={32} className="text-slate-300" />
+                      </div>
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="h-4 bg-slate-300 rounded w-2/3"></div>
+                          <div className="h-3.5 bg-slate-200 rounded w-8"></div>
+                        </div>
+                        <div className="h-3 bg-slate-200 rounded w-1/2"></div>
+                      </div>
+                      <div className="pt-3 border-t border-slate-200 flex items-center gap-1.5">
+                        <div className="h-7 bg-slate-200 rounded-lg flex-1"></div>
+                        <div className="w-7 h-7 bg-slate-200 rounded-lg"></div>
+                        <div className="w-7 h-7 bg-slate-200 rounded-lg"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : docsModalEmployee.documents && docsModalEmployee.documents.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {docsModalEmployee.documents.map((doc, idx) => {
                     const docName = doc.name || doc.label || doc.filename || 'Document';

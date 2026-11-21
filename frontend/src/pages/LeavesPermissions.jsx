@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Clock, 
   Plus, 
@@ -568,27 +569,40 @@ export default function LeavesPermissions({ user }) {
       )}
 
       {/* MODAL FOR APPLYING LEAVE OR PERMISSION */}
-      {isApplyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-fade-in-fast">
-          <div className="w-full max-w-md bg-white border border-slate-400 rounded-2xl shadow-2xl p-6 text-slate-950 relative animate-scale-up space-y-4">
-            <button
-              onClick={() => setIsApplyModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-900 hover:text-black bg-slate-50 hover:bg-slate-100 p-1.5 rounded-lg border border-slate-300 cursor-pointer"
-            >
-              <X size={16} />
-            </button>
+      {isApplyModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-md bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <Calendar size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Apply Leave or Permission</h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">
+                    Submits request directly to administration
+                  </p>
+                </div>
+              </div>
 
-            <div>
-              <h3 className="text-[18px] font-semibold text-slate-950">Apply Leave or Permission</h3>
-              <p className="text-[12px] text-slate-900 font-normal">
-                Submits request directly to executive administration for approval
-              </p>
+              {/* CLOSE BUTTON */}
+              <button
+                type="button"
+                onClick={() => setIsApplyModalOpen(false)}
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            <form onSubmit={handleApply} className="space-y-3.5 pt-1">
+            <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+            <form onSubmit={handleApply} className="space-y-3.5">
               <div>
                 <label className="block text-[11px] font-medium text-slate-900 mb-1">Applicant</label>
-                <div className="bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-[13px] text-slate-950 font-medium">
+                <div className="bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2 text-[13px] text-slate-950 font-medium">
                   {user?.full_name} <span className="text-[11px] text-slate-800">({user?.role?.replace('_', ' ')})</span>
                 </div>
               </div>
@@ -598,7 +612,7 @@ export default function LeavesPermissions({ user }) {
                 <select
                   value={requestType}
                   onChange={(e) => setRequestType(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 >
                   <option value="permission">Official Permission / Short Leave</option>
                   <option value="half_day">Half Day Leave</option>
@@ -618,7 +632,7 @@ export default function LeavesPermissions({ user }) {
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[12px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                    className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[12.5px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
                 <div>
@@ -628,7 +642,7 @@ export default function LeavesPermissions({ user }) {
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[12px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                    className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[12.5px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -642,7 +656,7 @@ export default function LeavesPermissions({ user }) {
                   required
                   value={days}
                   onChange={(e) => setDays(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -654,30 +668,32 @@ export default function LeavesPermissions({ user }) {
                   placeholder="Specify brief justification or timing details..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-normal text-slate-950 focus:bg-white focus:outline-none"
+                  className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsApplyModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12px] font-medium border border-slate-300 cursor-pointer"
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[12.5px] font-semibold border border-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12px] font-medium shadow-xs cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12.5px] font-semibold shadow-md shadow-orange-600/20 cursor-pointer flex items-center gap-1.5"
                 >
                   {submitting && <div className="animate-spin rounded-full h-3 w-3 border-t-2 border-white"></div>}
                   <span>Submit Request</span>
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* TEAM LEAVE REVIEW WITH REMARKS MODAL */}

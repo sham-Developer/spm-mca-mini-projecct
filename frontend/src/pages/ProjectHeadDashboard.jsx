@@ -67,7 +67,7 @@ export default function ProjectHeadDashboard({ currentUserId }) {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 7;
 
   const fetchHeadDashboardData = async () => {
     try {
@@ -213,14 +213,14 @@ export default function ProjectHeadDashboard({ currentUserId }) {
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in text-slate-950">
-      {/* Project head overview stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+    <div className="h-full flex flex-col justify-between gap-4 animate-fade-in text-slate-950 overflow-hidden">
+      {/* Project head overview stats (fixed/pinned top) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
         {/* Managed Workspaces */}
-        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-5 flex items-start justify-between transition-all duration-200">
+        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-4 flex items-start justify-between transition-all duration-200">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Workspaces Managed</span>
-            <h3 className="text-3xl font-semibold text-slate-900 tracking-tight">{stats.managedProjectsCount}</h3>
+            <h3 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">{stats.managedProjectsCount}</h3>
           </div>
           <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center border border-blue-200/80">
             <FolderKanban size={20} className="stroke-[2.2]" />
@@ -228,10 +228,10 @@ export default function ProjectHeadDashboard({ currentUserId }) {
         </div>
 
         {/* Tasks Allocated */}
-        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-5 flex items-start justify-between transition-all duration-200">
+        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-4 flex items-start justify-between transition-all duration-200">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Allocations</span>
-            <h3 className="text-3xl font-semibold text-slate-900 tracking-tight">{stats.allocatedTasksCount}</h3>
+            <h3 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">{stats.allocatedTasksCount}</h3>
           </div>
           <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center border border-indigo-200/80">
             <Users size={20} className="stroke-[2.2]" />
@@ -239,11 +239,11 @@ export default function ProjectHeadDashboard({ currentUserId }) {
         </div>
 
         {/* Pending Extensions */}
-        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-5 flex items-start justify-between transition-all duration-200">
+        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-4 flex items-start justify-between transition-all duration-200">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Pending Extensions</span>
             <div className="flex items-baseline gap-2">
-              <h3 className={`text-3xl font-semibold tracking-tight ${stats.pendingDeadlineRequestsCount > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+              <h3 className={`text-2xl sm:text-3xl font-semibold tracking-tight ${stats.pendingDeadlineRequestsCount > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
                 {stats.pendingDeadlineRequestsCount}
               </h3>
               {stats.pendingDeadlineRequestsCount > 0 && (
@@ -259,10 +259,10 @@ export default function ProjectHeadDashboard({ currentUserId }) {
         </div>
 
         {/* Tasks Completed */}
-        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-5 flex items-start justify-between transition-all duration-200">
+        <div className="bg-white border border-slate-300 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-400 p-4 flex items-start justify-between transition-all duration-200">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Approved Closed</span>
-            <h3 className="text-3xl font-semibold text-emerald-700 tracking-tight">{stats.completedTasksCount}</h3>
+            <h3 className="text-2xl sm:text-3xl font-semibold text-emerald-700 tracking-tight">{stats.completedTasksCount}</h3>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center border border-emerald-200/80">
             <CheckCircle size={20} className="stroke-[2.2]" />
@@ -270,10 +270,10 @@ export default function ProjectHeadDashboard({ currentUserId }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Active project head task allocation board */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+        {/* Active project head task allocation board (Left side - fixed/non-scrolling) */}
+        <div className="lg:col-span-2 flex flex-col min-h-0">
+          <div className="flex items-center justify-between gap-3 flex-wrap mb-3 shrink-0">
             <div>
               <h3 className="text-[17px] font-semibold text-slate-950 tracking-tight">Active Team Allocations</h3>
               <p className="text-[12px] text-slate-900 font-medium">Live operational review of team progress metrics</p>
@@ -287,8 +287,8 @@ export default function ProjectHeadDashboard({ currentUserId }) {
             </button>
           </div>
 
-          <div className="bg-white rounded-[20px] overflow-hidden shadow-md">
-            <div className="overflow-x-auto">
+          <div className="bg-white rounded-[20px] overflow-hidden shadow-md border border-slate-300 flex flex-col flex-1 min-h-0">
+            <div className="overflow-x-auto flex-1 min-h-0">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#3715ca] text-white">
@@ -415,8 +415,8 @@ export default function ProjectHeadDashboard({ currentUserId }) {
           </div>
         </div>
 
-        {/* Pending task reviews and progression reports */}
-        <div className="space-y-6">
+        {/* Pending task reviews and progression reports (Right side - internally scrollable) */}
+        <div className="flex flex-col min-h-0 overflow-y-auto pr-1 space-y-6">
           {/* TASK DISTRIBUTION CHART */}
           <div className="space-y-4">
             <div>
@@ -493,16 +493,18 @@ export default function ProjectHeadDashboard({ currentUserId }) {
                         content: r.content || ''
                       }));
                       exportToCSV({
-                        filename: 'pending_evaluations_report.csv',
+                        filename: 'pending_evaluations_report.xlsx',
+                        sheetName: 'Pending Sign-Offs',
+                        title: 'Pending Evaluations Report',
                         headers,
                         rows
                       });
                     }}
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-900 hover:text-slate-950 border border-slate-300 rounded-xl text-[12px] font-semibold transition-all shadow-xs cursor-pointer active:scale-95"
-                    title="Export pending sign-off reports as CSV"
+                    title="Export pending sign-off reports as Excel"
                   >
                     <FileSpreadsheet size={13} className="text-emerald-600" />
-                    <span>Export CSV</span>
+                    <span>Export Excel</span>
                   </button>
 
                   <button
@@ -647,15 +649,17 @@ export default function ProjectHeadDashboard({ currentUserId }) {
                           content: hr.content || ''
                         }));
                         exportToCSV({
-                          filename: `${selectedHistoryTask.title.toLowerCase().replace(/\s+/g, '_')}_history.csv`,
+                          filename: `${selectedHistoryTask.title.toLowerCase().replace(/\s+/g, '_')}_history.xlsx`,
+                          sheetName: 'Task History',
+                          title: `Task Execution History: ${selectedHistoryTask.title}`,
                           headers,
                           rows
                         });
                       }}
                       className="px-2.5 py-1 bg-white hover:bg-slate-200 text-slate-900 border border-slate-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
-                      title="Export CSV"
+                      title="Export Excel"
                     >
-                      <FileSpreadsheet size={12} className="text-emerald-600" /> CSV
+                      <FileSpreadsheet size={12} className="text-emerald-600" /> Excel
                     </button>
                     <button
                       type="button"

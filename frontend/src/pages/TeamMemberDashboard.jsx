@@ -27,7 +27,7 @@ export default function TeamMemberDashboard({ currentUserId }) {
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 7;
 
   const fetchMemberDashboardData = async () => {
     try {

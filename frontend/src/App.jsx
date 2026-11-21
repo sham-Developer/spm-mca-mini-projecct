@@ -121,7 +121,7 @@ export default function App() {
           <Route 
             path="/head" 
             element={
-              <ProtectedLayout allowedRoles={['project_head']} title="Operational Project Head Dashboard">
+              <ProtectedLayout allowedRoles={['project_head']} title="Operational Project Head Dashboard" noScroll={true}>
                 <ProjectHeadDashboard currentUserId={user?.id} />
               </ProtectedLayout>
             } 

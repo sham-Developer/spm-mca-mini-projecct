@@ -1,5 +1,7 @@
+import ExcelJS from 'exceljs';
+
 /**
- * Export Utility for Reports (CSV & PDF)
+ * Export Utility for Reports (Excel & PDF)
  * Compliant with NexTask UI & Styling Standards (dd-mm-yyyy, high contrast, clean typography).
  */
 
@@ -14,39 +16,165 @@ const formatDateToDMY = (dateStr) => {
 };
 
 /**
- * Trigger download of raw CSV text
+ * Export beautifully styled Excel workbook with header styling, borders, alignment, and auto column widths
  */
-export const exportToCSV = ({ filename = 'reports_export.csv', headers = [], rows = [] }) => {
+export const exportToExcel = async ({
+  filename = 'reports_export.xlsx',
+  sheetName = 'Reports',
+  headers = [],
+  rows = [],
+  title = ''
+}) => {
   if (!rows || rows.length === 0) {
     alert('No data available to export.');
     return;
   }
 
-  const escapeCSV = (val) => {
-    if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
-    return `"${str}"`;
-  };
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'NexTask Enterprise';
+  workbook.lastModifiedBy = 'NexTask Enterprise';
+  workbook.created = new Date();
+  workbook.modified = new Date();
 
-  const headerLine = headers.map(h => escapeCSV(h.label || h)).join(',');
-  const rowLines = rows.map(row => {
-    if (Array.isArray(row)) {
-      return row.map(escapeCSV).join(',');
-    }
-    return headers.map(h => escapeCSV(row[h.key] ?? '')).join(',');
+  const worksheet = workbook.addWorksheet(sheetName, {
+    views: [{ showGridLines: true }]
   });
 
-  const csvContent = '\uFEFF' + [headerLine, ...rowLines].join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  // Extract labels and keys
+  const headerLabels = headers.map(h => (typeof h === 'object' ? h.label : h));
+  const headerKeys = headers.map(h => (typeof h === 'object' ? h.key : null));
+
+  let currentRowIdx = 1;
+
+  // Optional Title Row
+  if (title) {
+    const titleRow = worksheet.getRow(currentRowIdx);
+    titleRow.values = [title];
+    worksheet.mergeCells(currentRowIdx, 1, currentRowIdx, headerLabels.length);
+    titleRow.font = { name: 'Segoe UI', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF1E293B' } // Slate 800
+    };
+    titleRow.alignment = { vertical: 'middle', horizontal: 'center' };
+    titleRow.height = 32;
+    currentRowIdx++;
+  }
+
+  // Header Row
+  const headerRow = worksheet.getRow(currentRowIdx);
+  headerRow.values = headerLabels;
+  headerRow.height = 28;
+  headerRow.eachCell((cell, colNumber) => {
+    cell.font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF3715CA' } // Royal Indigo / NexTask primary brand
+    };
+    const colConfig = headers[colNumber - 1];
+    const align = (typeof colConfig === 'object' && colConfig.align) || 'left';
+    cell.alignment = {
+      vertical: 'middle',
+      horizontal: align === 'center' ? 'center' : align === 'right' ? 'right' : 'left',
+      wrapText: true
+    };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'medium', color: { argb: 'FF1E1B4B' } },
+      right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+    };
+  });
+  const headerRowNumber = currentRowIdx;
+  currentRowIdx++;
+
+  // Data Rows
+  rows.forEach((row, rIdx) => {
+    const dataRow = worksheet.getRow(currentRowIdx);
+    const rowValues = [];
+
+    if (Array.isArray(row)) {
+      row.forEach((val) => rowValues.push(val !== null && val !== undefined ? String(val) : ''));
+    } else {
+      headerKeys.forEach((key, kIdx) => {
+        if (key && row[key] !== undefined) {
+          rowValues.push(row[key] !== null ? String(row[key]) : '');
+        } else {
+          const fallbackVal = Object.values(row)[kIdx];
+          rowValues.push(fallbackVal !== null && fallbackVal !== undefined ? String(fallbackVal) : '');
+        }
+      });
+    }
+
+    dataRow.values = rowValues;
+    dataRow.height = 24;
+
+    const isEven = rIdx % 2 === 1;
+    dataRow.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Segoe UI', size: 10, bold: false, color: { argb: 'FF0F172A' } }; // Slate 900
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: isEven ? 'FFF8FAFC' : 'FFFFFFFF' } // Subtle alternating zebra row
+      };
+      const colConfig = headers[colNumber - 1];
+      const align = (typeof colConfig === 'object' && colConfig.align) || 'left';
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: align === 'center' ? 'center' : align === 'right' ? 'right' : 'left',
+        wrapText: true
+      };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+      };
+    });
+
+    currentRowIdx++;
+  });
+
+  // Calculate Column Auto Widths
+  worksheet.columns.forEach((col, idx) => {
+    let maxLen = 12;
+    const headerLabel = headerLabels[idx] || '';
+    if (headerLabel.length > maxLen) maxLen = headerLabel.length;
+
+    col.eachCell({ includeEmpty: false }, (cell, rowNumber) => {
+      if (rowNumber < headerRowNumber) return;
+      const cellText = cell.value ? String(cell.value) : '';
+      const lines = cellText.split('\n');
+      lines.forEach(l => {
+        if (l.length > maxLen) maxLen = l.length;
+      });
+    });
+
+    col.width = Math.min(Math.max(maxLen + 4, 12), 45);
+  });
+
+  // Export buffer & download
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', filename.endsWith('.csv') ? filename : `${filename}.csv`);
+  const cleanFilename = filename.endsWith('.xlsx') ? filename : `${filename.replace(/\.csv$/, '')}.xlsx`;
+  link.setAttribute('download', cleanFilename);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 };
+
+/**
+ * Backwards compatible exportToCSV alias redirecting to exportToExcel
+ */
+export const exportToCSV = exportToExcel;
 
 /**
  * Generate and trigger print-to-PDF / PDF preview with clean high-contrast NexTask styling

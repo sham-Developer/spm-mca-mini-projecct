@@ -19,7 +19,9 @@ import {
   Mail,
   Phone,
   Building,
-  CheckCircle
+  CheckCircle,
+  Clock,
+  Briefcase
 } from '../components/Iconify';
 import API_URL from '../config';
 import { useUI } from '../components/UIProvider';
@@ -117,7 +119,7 @@ export default function ClientManagement() {
 
   // Pagination (Table view)
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 7;
 
   const [projectHeads, setProjectHeads] = useState([]);
   const [originalProjects, setOriginalProjects] = useState([]);
@@ -586,77 +588,87 @@ export default function ClientManagement() {
       `}</style>
 
       {/* UNIFIED SINGLE-ROW TOP CONTROLS & FILTERS BAR */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-300">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 pb-4 border-b border-slate-300">
         
         {/* Left Side: Search Keyword & Date Range Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-          <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3 py-1.5 shadow-2xs w-full sm:w-64 md:w-72">
-            <Search size={15} className="text-slate-700 mr-2 shrink-0" />
+        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+          <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3.5 py-2.5 shadow-2xs w-full sm:w-72 md:w-80">
+            <Search size={18} className="text-slate-700 mr-2.5 shrink-0" />
             <input
               type="text"
               placeholder="Search name, company, email..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="w-full bg-transparent text-[12.5px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium py-0.5 border-none"
+              className="w-full bg-transparent text-[14px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium border-none"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => { setSearchTerm(''); setCurrentPage(1); }}
+                className="text-slate-500 hover:text-slate-950 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer shrink-0 ml-1.5"
+                title="Clear search"
+              >
+                <X size={16} className="stroke-[2.5]" />
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-white border border-slate-400 rounded-xl px-2.5 py-1 text-[11.5px] font-semibold text-slate-950 shadow-2xs">
+          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
             <span className="text-slate-700 font-medium">Activity From:</span>
             <input
               type="date"
               value={filterStartDate}
               onChange={(e) => { setFilterStartDate(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent border-none text-[12px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
+              className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 bg-white border border-slate-400 rounded-xl px-2.5 py-1 text-[11.5px] font-semibold text-slate-950 shadow-2xs">
+          <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
             <span className="text-slate-700 font-medium">To:</span>
             <input
               type="date"
               value={filterEndDate}
               onChange={(e) => { setFilterEndDate(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent border-none text-[12px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
+              className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer"
             />
           </div>
 
           {(searchTerm || filterStartDate || filterEndDate) && (
             <button
               onClick={clearFilters}
-              className="flex items-center gap-1 px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-950 border border-slate-400 rounded-xl text-[11.5px] font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-950 border border-slate-400 rounded-xl text-[13px] font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
               title="Reset Filters"
             >
-              <FilterX size={13} />
+              <FilterX size={15} />
               <span>Reset</span>
             </button>
           )}
         </div>
 
         {/* Right Side: Kanban / Table View Mode Switcher and New Lead Action Button */}
-        <div className="flex items-center gap-2.5 shrink-0 self-start xl:self-auto">
+        <div className="flex items-center gap-3 shrink-0 self-start xl:self-auto">
           <div className="bg-white border border-slate-400 rounded-xl p-1 flex items-center shadow-2xs">
             <button
               onClick={() => setViewMode('kanban')}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${viewMode === 'kanban' ? 'bg-orange-100 text-orange-700 font-semibold' : 'text-slate-900 hover:bg-slate-50'}`}
+              className={`px-3.5 py-2 rounded-lg flex items-center gap-2 text-[13.5px] font-medium cursor-pointer transition-colors ${viewMode === 'kanban' ? 'bg-orange-100 text-orange-700 font-semibold' : 'text-slate-900 hover:bg-slate-50'}`}
             >
-              <Columns size={15} />
+              <Columns size={16} />
               <span>Kanban</span>
             </button>
             <button
               onClick={() => setViewMode('table')}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${viewMode === 'table' ? 'bg-orange-100 text-orange-700 font-semibold' : 'text-slate-900 hover:bg-slate-50'}`}
+              className={`px-3.5 py-2 rounded-lg flex items-center gap-2 text-[13.5px] font-medium cursor-pointer transition-colors ${viewMode === 'table' ? 'bg-orange-100 text-orange-700 font-semibold' : 'text-slate-900 hover:bg-slate-50'}`}
             >
-              <LayoutGrid size={15} />
+              <LayoutGrid size={16} />
               <span>Table</span>
             </button>
           </div>
 
           <button
             onClick={() => { resetClientForm(); setIsClientModalOpen(true); }}
-            className="flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-orange-600/20 cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2.5 rounded-xl text-[14px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-orange-600/20 cursor-pointer whitespace-nowrap"
           >
-            <Plus size={16} className="stroke-[2.5]" />
+            <Plus size={18} className="stroke-[2.5]" />
             <span>New Lead</span>
           </button>
         </div>
@@ -714,7 +726,7 @@ export default function ClientManagement() {
                             className={`bg-white border rounded-xl p-4 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-slate-500 hover:ring-4 hover:ring-orange-500/5 transition-all duration-300 cursor-grab active:cursor-grabbing text-slate-950 ${isActionDue ? 'border-red-500 bg-red-50/50 shadow-red-200/50 shadow-sm' : 'border-slate-400'
                               }`}
                           >
-                            <div className="flex justify-between items-start gap-1 mb-1">
+                            <div className="flex justify-between items-start gap-1 mb-1.5">
                               <h4 className="text-[14px] font-semibold text-slate-950 leading-tight">{client.name}</h4>
                               {isActionDue && (
                                 <span className="bg-red-650 text-white text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0">
@@ -722,22 +734,39 @@ export default function ClientManagement() {
                                 </span>
                               )}
                             </div>
-                            <span className="block text-[12px] font-medium text-slate-900 mb-2">{client.company || 'Private Client'}</span>
+                            <div className="flex items-center gap-1.5 text-[12px] font-medium text-slate-900 mb-2.5">
+                              <Building size={13} className="text-slate-700 shrink-0" />
+                              <span className="truncate">{client.company || 'Private Client'}</span>
+                            </div>
 
-                            <div className="space-y-1 text-[11px] text-slate-850 font-medium mb-3">
-                              <div className="truncate">{client.email}</div>
-                              <div>{client.phone || '--'}</div>
-                              <div className="text-[10px] text-slate-900 pt-1 font-semibold">
-                                Last Activity: {formatDateToDMY(lastEditedRaw)}
+                            <div className="space-y-1.5 text-[11px] text-slate-850 font-medium mb-3">
+                              <div className="flex items-center gap-1.5">
+                                <Mail size={12} className="text-slate-650 shrink-0" />
+                                <span className="truncate" title={client.email}>{client.email}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Phone size={12} className="text-slate-650 shrink-0" />
+                                <span>{client.phone || '--'}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[10px] text-slate-900 pt-1 font-semibold">
+                                <Clock size={12} className="text-slate-650 shrink-0" />
+                                <span>Last Activity: {formatDateToDMY(lastEditedRaw)}</span>
                               </div>
                               {client.next_followup_date && (
-                                <div className={`text-[10px] font-semibold pt-1 ${isActionDue ? 'text-red-700' : 'text-slate-705'}`}>
-                                  Next Followup: {formatDateToDMY(client.next_followup_date)}
+                                <div className={`flex items-center gap-1.5 text-[10px] font-semibold pt-0.5 ${isActionDue ? 'text-red-700' : 'text-slate-705'}`}>
+                                  <Calendar size={12} className={`shrink-0 ${isActionDue ? 'text-red-650' : 'text-slate-650'}`} />
+                                  <span>Next Followup: {formatDateToDMY(client.next_followup_date)}</span>
                                 </div>
                               )}
-                              {clientProjects.length > 0 && (
-                                <div className="mt-2 text-[10px] text-slate-950 font-medium bg-emerald-50/55 border border-emerald-350 rounded px-1.5 py-0.5 inline-block">
-                                  {clientProjects.length} Projects linked
+                              {clientProjects.length > 0 ? (
+                                <div className="mt-2 text-[10px] text-slate-950 font-medium bg-emerald-50/55 border border-emerald-350 rounded px-1.5 py-0.5 inline-flex items-center gap-1.5">
+                                  <Briefcase size={11} className="text-emerald-700 shrink-0" />
+                                  <span>{clientProjects.length} Projects linked</span>
+                                </div>
+                              ) : (
+                                <div className="mt-2 text-[10px] text-slate-600 font-medium bg-slate-100 border border-slate-300 rounded px-1.5 py-0.5 inline-flex items-center gap-1.5">
+                                  <Briefcase size={11} className="text-slate-500 shrink-0" />
+                                  <span>0 Projects linked</span>
                                 </div>
                               )}
                             </div>

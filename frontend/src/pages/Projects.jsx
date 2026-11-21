@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   FolderKanban, 
   Plus, 
@@ -52,7 +53,7 @@ export default function Projects({ userRole, currentUserId }) {
 
   // Pagination states
   const [projectsCurrentPage, setProjectsCurrentPage] = useState(1);
-  const [projectsItemsPerPage] = useState(5);
+  const [projectsItemsPerPage] = useState(7);
 
   // Inner-page full view navigation states
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'detail'
@@ -571,11 +572,11 @@ export default function Projects({ userRole, currentUserId }) {
 
   return (
     <>
-      <div className="space-y-6 animate-fade-in h-[calc(100vh-180px)] overflow-y-auto pr-2">
+      <div className="space-y-4 animate-fade-in pb-2">
       {/* STATUS FILTER TABS WITH ONBOARD ACTION INLINE (Tabs on left, Action on right) */}
       {viewMode === 'list' && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-300 pb-2">
-          <div className="flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-slate-300">
+          <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1 -mb-[2px]">
             {[
               { id: 'all', label: 'All Projects', count: roleProjects.length },
               { id: 'active', label: 'Active', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'active').length },
@@ -591,19 +592,19 @@ export default function Projects({ userRole, currentUserId }) {
                     setStatusFilter(tab.id);
                     setProjectsCurrentPage(1);
                   }}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  className={`flex items-center gap-2 px-4 py-3 text-[13.5px] font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
+                      ? 'border-orange-600 text-orange-600 bg-orange-50/50'
+                      : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
                     isSelected 
-                      ? 'bg-slate-700 text-white' 
+                      ? 'bg-orange-600 text-white' 
                       : tab.id === 'active' && tab.count > 0 
-                      ? 'bg-emerald-100 text-emerald-950 font-semibold' 
-                      : 'bg-slate-100 text-slate-900'
+                      ? 'bg-emerald-100 text-emerald-950 border border-emerald-300' 
+                      : 'bg-slate-200 text-slate-800'
                   }`}>
                     {tab.count}
                   </span>
@@ -615,36 +616,49 @@ export default function Projects({ userRole, currentUserId }) {
           {(userRole === 'admin' || userRole === 'project_head') && (
             <button
               onClick={() => { resetProjectForm(); setIsProjectModalOpen(true); }}
-              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13px] font-semibold transition-all shadow-md shadow-orange-600/15 cursor-pointer shrink-0 self-start sm:self-auto"
+              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all shadow-md shadow-orange-600/15 cursor-pointer shrink-0 self-start sm:self-auto mb-2"
             >
-              <Plus size={16} className="stroke-[2]" />
+              <Plus size={16} className="stroke-[2.5]" />
               <span>Onboard Project</span>
             </button>
           )}
         </div>
       )}
 
-      {isProjectModalOpen && (
-        <div className="fixed top-0 left-0 h-full inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-4xl bg-white border border-slate-400 rounded-2xl p-6 shadow-xl max-h-[90vh] overflow-y-auto space-y-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <h3 className="text-[18px] font-semibold text-slate-950">
-                  {editingProject ? `Edit Workspace Parameters: ${editingProject.name}` : 'Onboard Corporate Workspace'}
-                </h3>
-                <p className="text-[13px] text-slate-900 font-medium">
-                  {editingProject ? 'Modify client scope agreements & parameter limits' : 'Create client scope agreements & parameter limits'}
-                </p>
+      {/* ONBOARD / EDIT PROJECT MODAL */}
+      {isProjectModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-4xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <FolderKanban size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] sm:text-[18px] font-semibold text-slate-950 leading-tight">
+                    {editingProject ? `Edit Workspace: ${editingProject.name}` : 'Onboard Corporate Workspace'}
+                  </h3>
+                  <p className="text-[12.5px] text-slate-700 font-normal mt-0.5">
+                    {editingProject ? 'Modify client scope agreements & parameter limits' : 'Create client scope agreements & parameter limits'}
+                  </p>
+                </div>
               </div>
+
+              {/* CLOSE BUTTON */}
               <button
                 type="button"
                 onClick={resetProjectForm}
-                className="text-slate-900 hover:text-slate-900 transition-colors p-1 cursor-pointer"
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleCreateProject} className="space-y-3.5">
+
+            <div className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
+            <form onSubmit={handleCreateProject} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-medium text-slate-900 mb-1">Project Workspace Name</label>
@@ -912,8 +926,10 @@ export default function Projects({ userRole, currentUserId }) {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {loading ? (
@@ -931,11 +947,11 @@ export default function Projects({ userRole, currentUserId }) {
                     <tr className="bg-[#3715ca] text-white">
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300 w-16">S.No.</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Workspace Name</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300 w-28">Priority</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Client Partner</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Start Date</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">End Date</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Project Head</th>
-                      <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Status</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300">Actions</th>
                     </tr>
                   </thead>
@@ -944,14 +960,23 @@ export default function Projects({ userRole, currentUserId }) {
                       .slice((projectsCurrentPage - 1) * projectsItemsPerPage, projectsCurrentPage * projectsItemsPerPage)
                       .map((proj, idx) => {
                         const serialNum = (projectsCurrentPage - 1) * projectsItemsPerPage + idx + 1;
+                        const priorityStr = (proj.priority || 'Medium').toLowerCase();
                         return (
                           <tr key={proj.id} className="hover:bg-slate-50 transition-colors text-slate-950 font-medium">
                             <td className="px-4 py-3.5 text-[13px] font-normal text-slate-900 border border-slate-300">{serialNum}</td>
                             <td className="px-4 py-3.5 text-[14px] font-normal text-slate-950 border border-slate-300">
-                              <span className="cursor-pointer hover:text-orange-600 block" onClick={() => { setSelectedProject(proj); setViewMode('detail'); }}>
+                              <span className="cursor-pointer hover:text-orange-600 block font-medium" onClick={() => { setSelectedProject(proj); setViewMode('detail'); }}>
                                 {proj.name}
                               </span>
-                              <span className="text-[10px] text-slate-900 font-medium bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded uppercase mt-1 inline-block">
+                            </td>
+                            <td className="px-4 py-3.5 text-center border border-slate-300">
+                              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border uppercase tracking-wider inline-block ${
+                                priorityStr === 'high'
+                                  ? 'bg-rose-50 text-rose-700 border-rose-300'
+                                  : priorityStr === 'low'
+                                  ? 'bg-slate-100 text-slate-700 border-slate-300'
+                                  : 'bg-amber-50 text-amber-700 border-amber-300'
+                              }`}>
                                 {proj.priority || 'Medium'}
                               </span>
                             </td>
@@ -966,40 +991,6 @@ export default function Projects({ userRole, currentUserId }) {
                             </td>
                             <td className="px-4 py-3.5 text-[13px] font-medium text-slate-900 border border-slate-300">
                               {proj.project_head?.full_name || 'Admin'}
-                            </td>
-                            <td className="px-4 py-3.5 border border-slate-300">
-                              {userRole === 'admin' || userRole === 'project_head' ? (
-                                <select
-                                  value={proj.status || 'planning'}
-                                  onChange={(e) => handleUpdateProjectStatus(proj.id, e.target.value)}
-                                  className={`text-[11px] uppercase tracking-wider font-medium px-2.5 py-1 rounded-md cursor-pointer outline-none focus:outline-none transition-colors ${
-                                    proj.status === 'active'
-                                      ? 'bg-blue-100 text-blue-950'
-                                      : proj.status === 'completed'
-                                      ? 'bg-emerald-100 text-emerald-950'
-                                      : proj.status === 'on_hold'
-                                      ? 'bg-amber-100 text-amber-950'
-                                      : 'bg-orange-100 text-orange-950'
-                                  }`}
-                                >
-                                  <option value="planning">Planning</option>
-                                  <option value="active">Active</option>
-                                  <option value="on_hold">On Hold</option>
-                                  <option value="completed">Completed</option>
-                                </select>
-                              ) : (
-                                <span className={`text-[11px] uppercase tracking-wider font-medium px-2.5 py-0.5 rounded-md border ${
-                                  proj.status === 'active'
-                                    ? 'bg-blue-100 text-blue-950 border-blue-400'
-                                    : proj.status === 'completed'
-                                    ? 'bg-emerald-100 text-emerald-950 border-emerald-400'
-                                    : proj.status === 'on_hold'
-                                    ? 'bg-amber-100 text-amber-950 border-amber-400'
-                                    : 'bg-orange-100 text-orange-950 border-orange-400'
-                                }`}>
-                                  {proj.status || 'planning'}
-                                </span>
-                              )}
                             </td>
                             <td className="px-4 py-3.5 text-center border border-slate-300">
                               <div className="flex items-center justify-center gap-2">
@@ -1034,7 +1025,7 @@ export default function Projects({ userRole, currentUserId }) {
                       })}
                     {displayedProjects.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="text-center p-8 text-slate-900 font-normal text-[14px]">
+                        <td colSpan={7} className="text-center p-8 text-slate-900 font-normal text-[14px]">
                           No projects workspace boards found.
                         </td>
                       </tr>
@@ -1089,156 +1080,165 @@ export default function Projects({ userRole, currentUserId }) {
 
               {/* OVERVIEW CONTENT VIEW */}
               <>
-                  {/* KPI ANALYTICS STATS ROW (6 detailed counters) */}
-                  <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5">
-                    {/* Status Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Project Status</div>
-                      <div className="mt-1">
-                        {userRole === 'admin' || userRole === 'project_head' ? (
-                          <select
-                            value={selectedProject.status || 'planning'}
-                            onChange={(e) => handleUpdateProjectStatus(selectedProject.id, e.target.value)}
-                            className={`text-[11px] uppercase tracking-wider font-medium px-2 py-0.5 rounded-md border cursor-pointer focus:outline-none transition-colors w-full ${
-                              selectedProject.status === 'active'
-                                ? 'bg-blue-100 text-blue-950 border-blue-400'
-                                : selectedProject.status === 'completed'
-                                ? 'bg-emerald-100 text-emerald-950 border-emerald-400'
-                                : selectedProject.status === 'on_hold'
-                                ? 'bg-amber-100 text-amber-950 border-amber-400'
-                                : 'bg-orange-100 text-orange-950 border-orange-400'
-                            }`}
-                          >
-                            <option value="planning">Planning</option>
-                            <option value="active">Active</option>
-                            <option value="on_hold">On Hold</option>
-                            <option value="completed">Completed</option>
-                          </select>
-                        ) : (
-                          <span className={`text-[11px] uppercase tracking-wider font-medium px-2 py-0.5 rounded-md border inline-block ${
-                            selectedProject.status === 'active'
-                              ? 'bg-blue-100 text-blue-950 border-blue-400'
-                              : selectedProject.status === 'completed'
-                              ? 'bg-emerald-100 text-emerald-950 border-emerald-400'
-                              : selectedProject.status === 'on_hold'
-                              ? 'bg-amber-100 text-amber-950 border-amber-400'
-                              : 'bg-orange-100 text-orange-950 border-orange-400'
-                          }`}>
-                            {selectedProject.status || 'planning'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                  {/* KPI ANALYTICS STATS ROW (5 detailed counters with premium gradient styling) */}
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
                     {/* Total Tasks Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Total Tasks</div>
-                      <div className="text-[22px] font-semibold text-slate-950 mt-1">
-                        {tasks.filter(t => t.project_id === selectedProject.id).length}
+                    <div className="bg-gradient-to-br from-indigo-100 to-white border border-indigo-200 rounded-2xl shadow-sm hover:shadow-md py-3.5 px-4 flex items-center justify-between transition-all duration-200">
+                      <div>
+                        <span className="text-[11px] font-bold text-indigo-950 uppercase tracking-wider block">Total Tasks</span>
+                        <div className="text-[26px] font-bold text-slate-950 tracking-tight mt-0.5">
+                          {tasks.filter(t => t.project_id === selectedProject.id).length}
+                        </div>
+                      </div>
+                      <div className="w-11 h-11 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-600/20 flex items-center justify-center shrink-0">
+                        <ClipboardList size={22} className="stroke-[2.5]" />
                       </div>
                     </div>
+
                     {/* Completed Tasks Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Completed</div>
-                      <div className="text-[22px] font-semibold text-emerald-800 mt-1">
-                        {tasks.filter(t => t.project_id === selectedProject.id && t.status === 'completed').length}
+                    <div className="bg-gradient-to-br from-emerald-100 to-white border border-emerald-200 rounded-2xl shadow-sm hover:shadow-md py-3.5 px-4 flex items-center justify-between transition-all duration-200">
+                      <div>
+                        <span className="text-[11px] font-bold text-emerald-950 uppercase tracking-wider block">Completed</span>
+                        <div className="text-[26px] font-bold text-emerald-800 tracking-tight mt-0.5">
+                          {tasks.filter(t => t.project_id === selectedProject.id && t.status === 'completed').length}
+                        </div>
+                      </div>
+                      <div className="w-11 h-11 bg-emerald-600 rounded-xl text-white shadow-md shadow-emerald-600/20 flex items-center justify-center shrink-0">
+                        <CheckCircle size={22} className="stroke-[2.5]" />
                       </div>
                     </div>
+
                     {/* Ongoing Tasks Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Ongoing</div>
-                      <div className="text-[22px] font-semibold text-blue-800 mt-1">
-                        {tasks.filter(t => t.project_id === selectedProject.id && t.status !== 'completed').length}
+                    <div className="bg-gradient-to-br from-blue-100 to-white border border-blue-200 rounded-2xl shadow-sm hover:shadow-md py-3.5 px-4 flex items-center justify-between transition-all duration-200">
+                      <div>
+                        <span className="text-[11px] font-bold text-blue-950 uppercase tracking-wider block">Ongoing</span>
+                        <div className="text-[26px] font-bold text-blue-800 tracking-tight mt-0.5">
+                          {tasks.filter(t => t.project_id === selectedProject.id && t.status !== 'completed').length}
+                        </div>
+                      </div>
+                      <div className="w-11 h-11 bg-blue-600 rounded-xl text-white shadow-md shadow-blue-600/20 flex items-center justify-center shrink-0">
+                        <TrendingUp size={22} className="stroke-[2.5]" />
                       </div>
                     </div>
+
                     {/* Delayed Completed Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Delayed</div>
-                      <div className="text-[22px] font-semibold text-amber-800 mt-1">
-                        {tasks.filter(t => t.project_id === selectedProject.id && t.status === 'completed' && new Date(t.end_date) > new Date(selectedProject.end_date)).length}
+                    <div className="bg-gradient-to-br from-amber-100 to-white border border-amber-200 rounded-2xl shadow-sm hover:shadow-md py-3.5 px-4 flex items-center justify-between transition-all duration-200">
+                      <div>
+                        <span className="text-[11px] font-bold text-amber-950 uppercase tracking-wider block">Delayed</span>
+                        <div className="text-[26px] font-bold text-amber-800 tracking-tight mt-0.5">
+                          {tasks.filter(t => t.project_id === selectedProject.id && t.status === 'completed' && new Date(t.end_date) > new Date(selectedProject.end_date)).length}
+                        </div>
+                      </div>
+                      <div className="w-11 h-11 bg-amber-600 rounded-xl text-white shadow-md shadow-amber-600/20 flex items-center justify-center shrink-0">
+                        <Clock size={22} className="stroke-[2.5]" />
                       </div>
                     </div>
+
                     {/* Overdue Card */}
-                    <div className="bg-white border border-slate-300 rounded-xl p-3 flex flex-col justify-between shadow-xs">
-                      <div className="text-[11px] text-slate-900 font-medium uppercase tracking-wider">Overdue</div>
-                      <div className="text-[22px] font-semibold text-red-800 mt-1">
-                        {tasks.filter(t => t.project_id === selectedProject.id && t.status !== 'completed' && new Date() > new Date(t.end_date)).length}
+                    <div className="bg-gradient-to-br from-rose-100 to-white border border-rose-200 rounded-2xl shadow-sm hover:shadow-md py-3.5 px-4 flex items-center justify-between transition-all duration-200">
+                      <div>
+                        <span className="text-[11px] font-bold text-rose-950 uppercase tracking-wider block">Overdue</span>
+                        <div className="text-[26px] font-bold text-rose-800 tracking-tight mt-0.5">
+                          {tasks.filter(t => t.project_id === selectedProject.id && t.status !== 'completed' && new Date() > new Date(t.end_date)).length}
+                        </div>
+                      </div>
+                      <div className="w-11 h-11 bg-rose-600 rounded-xl text-white shadow-md shadow-rose-600/20 flex items-center justify-center shrink-0">
+                        <AlertCircle size={22} className="stroke-[2.5]" />
                       </div>
                     </div>
                   </div>
 
                   {/* PROJECT META CARD */}
-                  <div className="bg-white border border-slate-300 rounded-2xl p-4 shadow-sm space-y-3">
-                    <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-3">
-                      {/* Name & Priority badge */}
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-[18px] font-semibold text-slate-950">{selectedProject.name}</h3>
-                          <span className="text-[10px] uppercase tracking-wider text-orange-950 font-medium bg-orange-100 border border-orange-300 px-2 py-0.5 rounded">
+                  <div className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-4">
+                    {/* Top Row: Title, Description, Priority & Action Button */}
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                      <div className="space-y-1 max-w-2xl">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <h3 className="text-[20px] font-bold text-slate-950 tracking-tight">{selectedProject.name}</h3>
+                          <span className={`text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-md border ${
+                            (selectedProject.priority || '').toLowerCase() === 'high'
+                              ? 'bg-rose-50 text-rose-700 border-rose-300'
+                              : (selectedProject.priority || '').toLowerCase() === 'low'
+                              ? 'bg-slate-100 text-slate-700 border-slate-300'
+                              : 'bg-amber-50 text-amber-700 border-amber-300'
+                          }`}>
                             {selectedProject.priority || 'Medium'}
                           </span>
                         </div>
-                        <p className="text-[12.5px] text-slate-900 font-normal">{selectedProject.description || 'No description workspace parameters specified.'}</p>
+                        {selectedProject.description && (
+                          <p className="text-[13px] text-slate-700 font-normal leading-relaxed">{selectedProject.description}</p>
+                        )}
                       </div>
 
-                      {/* Initiated By & Project Head details */}
-                      <div className="flex flex-wrap gap-2.5 text-[12px]">
-                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                          <Users size={15} className="text-orange-600" />
-                          <div>
-                            <span className="text-[10px] text-slate-900 font-medium block uppercase">Initiated By</span>
-                            <span className="font-medium text-slate-950 text-[12px]">{selectedProject.client?.name || 'Client Lead'}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                          <User size={15} className="text-orange-600" />
-                          <div>
-                            <span className="text-[10px] text-slate-900 font-medium block uppercase">Team Head</span>
-                            <span className="font-medium text-slate-950 text-[12px]">{selectedProject.project_head?.full_name || 'Software Admin'}</span>
-                          </div>
-                        </div>
-                      </div>
+                      {(userRole === 'admin' || userRole === 'project_head') && (
+                        <button
+                          onClick={() => {
+                            setEditingTask(null);
+                            setTaskTitle('');
+                            setTaskDescription('');
+                            setAssignedTo('');
+                            setTaskStart('');
+                            setTaskEnd('');
+                            setShowTaskForm(true);
+                          }}
+                          className="flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer transition-all shadow-md shadow-orange-600/20 active:scale-95 shrink-0 self-start sm:self-auto"
+                        >
+                          <Plus size={15} className="stroke-[2.5]" />
+                          <span>Add / Edit Task</span>
+                        </button>
+                      )}
                     </div>
 
-                    {/* Bottom detailed parameters section */}
-                    <div className="border-t border-slate-200 pt-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-                      <div>
-                        <span className="font-medium text-slate-900 block text-[10px] uppercase">Starting Date</span>
-                        <span className="text-[13px] font-medium text-slate-950">{formatDate(selectedProject.start_date)}</span>
+                    {/* Bottom Metadata Badges Bar */}
+                    <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {/* Initiated By Badge */}
+                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
+                          <Users size={15} className="text-orange-600 shrink-0" />
+                          <div className="text-[12px] leading-tight">
+                            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Initiated By</span>
+                            <span className="font-semibold text-slate-950">{selectedProject.client?.company || selectedProject.client?.name || 'Client Lead'}</span>
+                          </div>
+                        </div>
+
+                        {/* Team Head Badge */}
+                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
+                          <User size={15} className="text-orange-600 shrink-0" />
+                          <div className="text-[12px] leading-tight">
+                            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Team Head</span>
+                            <span className="font-semibold text-slate-950">{selectedProject.project_head?.full_name || 'Software Admin'}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <span className="font-medium text-slate-900 block text-[10px] uppercase">Duration Deadline</span>
-                        <span className="text-[13px] font-medium text-red-800">{formatDate(selectedProject.end_date)}</span>
-                      </div>
-                      <div className="flex justify-end gap-2">
-                        {(userRole === 'admin' || userRole === 'project_head') && (
-                          <button
-                            onClick={() => {
-                              setEditingTask(null);
-                              setTaskTitle('');
-                              setTaskDescription('');
-                              setAssignedTo('');
-                              setTaskStart('');
-                              setTaskEnd('');
-                              setShowTaskForm(true);
-                            }}
-                            className="flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-1.5 rounded-xl text-[12px] font-medium cursor-pointer transition-colors shadow-xs"
-                          >
-                            <Plus size={13} />
-                            <span>Add / Edit Task</span>
-                          </button>
-                        )}
+
+                      {/* Dates on Right */}
+                      <div className="flex items-center gap-4 text-[12.5px]">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar size={14} className="text-slate-500" />
+                          <span className="text-slate-600 font-medium">Start:</span>
+                          <span className="font-semibold text-slate-950">{formatDate(selectedProject.start_date)}</span>
+                        </div>
+                        <div className="w-px h-4 bg-slate-300"></div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock size={14} className="text-rose-600" />
+                          <span className="text-slate-600 font-medium">Deadline:</span>
+                          <span className="font-semibold text-rose-700">{formatDate(selectedProject.end_date)}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   {/* SUB-TABS ACTIONS SELECTORS */}
-                  <div className="flex items-center gap-2 border-b border-slate-300 pb-0.5">
+                  <div className="flex items-center gap-2 border-b-2 border-slate-300">
                     {['list', 'reports'].map((tab) => (
                       <button
                         key={tab}
                         onClick={() => setProjectViewTab(tab)}
-                        className={`px-4 py-2 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${projectViewTab === tab ? 'border-orange-600 text-orange-600' : 'border-transparent text-slate-900 hover:text-slate-950'}`}
+                        className={`px-5 py-3 text-[14.5px] font-bold border-b-2 -mb-[2px] transition-all cursor-pointer ${
+                          projectViewTab === tab
+                            ? 'border-orange-600 text-orange-600 bg-orange-50/50'
+                            : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                        }`}
                       >
                         {tab === 'list' ? 'Tasks List' : 'Reports'}
                       </button>
@@ -1431,16 +1431,18 @@ export default function Projects({ userRole, currentUserId }) {
                                   remarks: r.content || ''
                                 }));
                                 exportToCSV({
-                                  filename: `${(selectedProject?.name || 'project').toLowerCase().replace(/\s+/g, '_')}_reports.csv`,
+                                  filename: `${(selectedProject?.name || 'project').toLowerCase().replace(/\s+/g, '_')}_reports.xlsx`,
+                                  sheetName: 'Project Reports',
+                                  title: `Project Progress Reports: ${selectedProject?.name || 'Project'}`,
                                   headers,
                                   rows
                                 });
                               }}
                               className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-900 hover:text-slate-950 border border-slate-300 hover:border-slate-400 rounded-xl text-[12px] font-semibold transition-all shadow-xs cursor-pointer active:scale-95"
-                              title="Export reports as CSV file"
+                              title="Export reports as Excel file"
                             >
                               <FileSpreadsheet size={14} className="text-emerald-600" />
-                              <span>Export CSV</span>
+                              <span>Export Excel</span>
                             </button>
 
                             <button
@@ -1566,44 +1568,57 @@ export default function Projects({ userRole, currentUserId }) {
 
 
               {/* ADD / EDIT TASK POPUP MODAL */}
-              {showTaskForm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-fade-in-fast">
-                  <div className="w-full max-w-lg bg-white border border-slate-400 rounded-2xl shadow-2xl p-6 relative animate-scale-up text-slate-950">
+              {showTaskForm && createPortal(
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+                  <div className="w-full max-w-lg bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
                     
-                    {/* CLOSE BUTTON TOP RIGHT */}
-                    <button 
-                      onClick={() => { setShowTaskForm(false); setEditingTask(null); }}
-                      className="absolute top-4 right-4 z-10 text-slate-900 hover:text-black bg-slate-50 hover:bg-slate-100 p-1.5 rounded-lg border border-slate-300 transition-colors cursor-pointer"
-                    >
-                      <X size={18} />
-                    </button>
+                    {/* MODAL BANNER / HEADER (PINNED TOP) */}
+                    <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                          <CheckSquare size={20} className="stroke-[2.5]" />
+                        </div>
+                        <div>
+                          <h3 className="text-[17px] sm:text-[18px] font-semibold text-slate-950 leading-tight">
+                            {editingTask ? 'Modify Task Details' : 'Add / Edit Task'}
+                          </h3>
+                          <p className="text-[12.5px] text-slate-700 font-normal mt-0.5">
+                            Fill in task parameters and developer assignments
+                          </p>
+                        </div>
+                      </div>
 
-                    <div className="mb-4 pr-8">
-                      <h3 className="text-[18px] font-semibold text-slate-950">
-                        {editingTask ? 'Modify Task Details' : 'Add / Edit Task'}
-                      </h3>
-                      <p className="text-[12px] text-slate-900">Fill in task parameters and developer assignments</p>
+                      {/* CLOSE BUTTON */}
+                      <button 
+                        onClick={() => { setShowTaskForm(false); setEditingTask(null); }}
+                        className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                        title="Close"
+                      >
+                        <X size={18} />
+                      </button>
                     </div>
 
+                    <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
                     <form onSubmit={handleCreateTask} className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-900 mb-1">Task Title *</label>
+                          <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">Task Title *</label>
                           <input
                             type="text"
                             required
+                            placeholder="Enter task name..."
                             value={taskTitle}
                             onChange={(e) => setTaskTitle(e.target.value)}
-                            className="w-full bg-white border border-slate-300 rounded-full px-4 py-1.5 text-slate-950 text-[13px] font-medium focus:outline-none"
+                            className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 text-slate-950 text-[14px] font-medium focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-900 mb-1">Assign Developer *</label>
+                          <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">Assign Developer *</label>
                           <select
                             required
                             value={assignedTo}
                             onChange={(e) => setAssignedTo(e.target.value)}
-                            className="w-full bg-white border border-slate-300 rounded-full px-4 py-1.5 text-slate-950 text-[13px] font-semibold focus:outline-none"
+                            className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 text-slate-950 text-[14px] font-semibold focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                           >
                             <option value="">Select Team Member</option>
                             {teamMembers.map(tm => <option key={tm.id} value={tm.id}>{tm.full_name}</option>)}
@@ -1611,55 +1626,57 @@ export default function Projects({ userRole, currentUserId }) {
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-900 mb-1">Details / Description</label>
+                        <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">Details / Description</label>
                         <textarea
                           rows="3"
                           value={taskDescription}
                           onChange={(e) => setTaskDescription(e.target.value)}
                           placeholder="Describe deliverables..."
-                          className="w-full bg-white border border-slate-300 rounded-2xl px-4 py-2 text-slate-950 text-[13px] font-medium focus:outline-none"
+                          className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 text-slate-950 text-[14px] font-medium focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                         ></textarea>
                       </div>
-                      <div className="grid grid-cols-2 gap-3.5">
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-900 mb-1">Start Date</label>
+                          <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">Start Date</label>
                           <input
                             type="date"
                             required
                             value={taskStart}
                             onChange={(e) => setTaskStart(e.target.value)}
-                            className="w-full bg-white border border-slate-300 rounded-full px-4 py-1.5 text-slate-950 text-[12px] font-medium focus:outline-none"
+                            className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-slate-950 text-[13.5px] font-semibold focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-900 mb-1">End Date</label>
+                          <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">End Date</label>
                           <input
                             type="date"
                             required
                             value={taskEnd}
                             onChange={(e) => setTaskEnd(e.target.value)}
-                            className="w-full bg-white border border-slate-300 rounded-full px-4 py-1.5 text-slate-950 text-[12px] font-medium focus:outline-none"
+                            className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-slate-950 text-[13.5px] font-semibold focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                           />
                         </div>
                       </div>
-                      <div className="flex justify-end gap-3 pt-2">
+                      <div className="flex justify-end gap-3 pt-3">
                         <button
                           type="button"
                           onClick={() => { setShowTaskForm(false); setEditingTask(null); }}
-                          className="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-full text-[13px] font-semibold border border-slate-300 cursor-pointer"
+                          className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13.5px] font-semibold border border-slate-300 cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-full text-[13px] font-semibold shadow-md cursor-pointer"
+                          className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[13.5px] font-semibold shadow-md shadow-orange-600/20 cursor-pointer"
                         >
                           {editingTask ? 'Save Changes' : 'Add Task'}
                         </button>
                       </div>
                     </form>
+                    </div>
                   </div>
-                </div>
+                </div>,
+                document.body
               )}
             </div>
           )}
@@ -1668,13 +1685,34 @@ export default function Projects({ userRole, currentUserId }) {
       </div>
 
       {/* EXTEND TASK DEADLINE MODAL */}
-      {isRequestModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white border border-slate-400 rounded-2xl p-6 space-y-6 shadow-xl">
-            <div>
-              <h3 className="text-[18px] font-semibold text-slate-950">Request Deadline Change</h3>
-              <p className="text-[13px] text-slate-900 font-medium">Provide rationale for extension requests</p>
+      {isRequestModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-md bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <Clock size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Request Deadline Change</h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">Provide rationale for extension requests</p>
+                </div>
+              </div>
+
+              {/* CLOSE BUTTON */}
+              <button
+                type="button"
+                onClick={() => setIsRequestModalOpen(false)}
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
+
+            <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
             <form onSubmit={handleRequestDeadline} className="space-y-4">
               <div>
                 <label className="block text-[13px] font-medium text-slate-900 mb-1.5">Current Deadline</label>
@@ -1710,36 +1748,59 @@ export default function Projects({ userRole, currentUserId }) {
                 <button
                   type="button"
                   onClick={() => setIsRequestModalOpen(false)}
-                  className="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-855 rounded-xl text-[14px] font-semibold border border-slate-400 cursor-pointer"
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13.5px] font-semibold border border-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[14px] font-semibold shadow-md shadow-orange-600/15 cursor-pointer"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[13.5px] font-semibold shadow-md shadow-orange-600/15 cursor-pointer"
                 >
                   Send Request
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* SUBMIT PROGRESS REPORT & HISTORY MODAL */}
-      {isReportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
-          <div className="w-full max-w-xl bg-white border border-slate-400 rounded-2xl p-6 space-y-5 shadow-2xl animate-scale-up text-slate-950">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
-              <div>
-                <h3 className="text-[17px] font-semibold text-slate-950">
-                  {selectedTask ? `Progress Report: ${selectedTask.title}` : 'Submit Task Progress Report'}
-                </h3>
-                <p className="text-[12px] text-slate-900 font-medium">Log new progression updates or inspect previous report logs</p>
+      {isReportModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <ClipboardList size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">
+                    {selectedTask ? `Progress Report: ${selectedTask.title}` : 'Submit Task Progress Report'}
+                  </h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">
+                    Log new progression updates or inspect previous report logs
+                  </p>
+                </div>
               </div>
 
+              {/* CLOSE BUTTON */}
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(false)}
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
               {/* Sub-tabs toggle */}
-              <div className="flex bg-slate-100 p-1 rounded-full border border-slate-300 self-start sm:self-auto">
+              <div className="flex bg-slate-100 p-1 rounded-full border border-slate-300 self-start sm:self-auto mb-2">
                 {String(selectedTask?.assigned_to) === String(currentUserId) && (
                   <button
                     type="button"
@@ -1765,7 +1826,6 @@ export default function Projects({ userRole, currentUserId }) {
                   Report History ({reports.filter(r => r.task_id === selectedTask?.id).length})
                 </button>
               </div>
-            </div>
 
             {reportModalTab === 'form' && String(selectedTask?.assigned_to) === String(currentUserId) ? (
               <form onSubmit={handlePostReport} className="space-y-4">
@@ -1942,14 +2002,17 @@ export default function Projects({ userRole, currentUserId }) {
                             notes: r.content || ''
                           }));
                           exportToCSV({
-                            filename: `${(selectedTask?.title || 'task').toLowerCase().replace(/\s+/g, '_')}_history.csv`,
+                            filename: `${(selectedTask?.title || 'task').toLowerCase().replace(/\s+/g, '_')}_history.xlsx`,
+                            sheetName: 'Task History',
+                            title: `Task Execution History: ${selectedTask?.title || 'Task'}`,
                             headers,
                             rows
                           });
                         }}
                         className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
+                        title="Export Excel"
                       >
-                        <FileSpreadsheet size={12} className="text-emerald-600" /> CSV
+                        <FileSpreadsheet size={12} className="text-emerald-600" /> Excel
                       </button>
                       <button
                         type="button"
@@ -2049,108 +2112,154 @@ export default function Projects({ userRole, currentUserId }) {
                 </div>
               </div>
             )}
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* REVIEW EXTENSION REQUESTS MODAL (Project Head only) */}
-      {isReviewRequestsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-2xl bg-white border border-slate-400 rounded-2xl p-6 space-y-6 shadow-xl">
-            <div>
-              <h3 className="text-[18px] font-semibold text-slate-950">Evaluate Extension Requests</h3>
-              <p className="text-[13px] text-slate-900 font-medium">Approve or decline timeline change requests</p>
-            </div>
-            <div className="max-h-96 overflow-y-auto space-y-3">
-              {deadlineRequests.filter(r => r.status === 'pending').map((req) => (
-                <div key={req.id} className="p-4 bg-slate-50 rounded-xl border border-slate-400 flex flex-col sm:flex-row justify-between items-start gap-4">
-                  <div className="space-y-1 max-w-md">
-                    <span className="text-[12px] font-semibold text-slate-900">Task ID: {req.task_id}</span>
-                    <h5 className="text-[14px] font-semibold text-slate-950">Task: {req.task?.title}</h5>
-                    <p className="text-[13px] text-slate-900 font-medium italic">"Reason: {req.reason}"</p>
-                    <div className="flex gap-4 text-[12px] text-slate-900 font-semibold pt-1">
-                      <span>Current: {req.current_end_date}</span>
-                      <span>Requested: {req.requested_end_date}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 self-end sm:self-start">
-                    <button
-                      onClick={() => handleRejectDeadline(req.id)}
-                      className="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded-lg text-[12px] font-semibold cursor-pointer"
-                    >
-                      Decline
-                    </button>
-                    <button
-                      onClick={() => handleApproveDeadline(req.id, req.task_id, req.requested_end_date)}
-                      className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[12px] font-semibold border border-emerald-300 shadow-sm cursor-pointer"
-                    >
-                      Approve
-                    </button>
-                  </div>
+      {isReviewRequestsModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-2xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                  <Clock size={20} className="stroke-[2.5]" />
                 </div>
-              ))}
-              {deadlineRequests.filter(r => r.status === 'pending').length === 0 && (
-                <div className="text-center p-8 text-slate-900 text-[14px] font-semibold">No pending extension requests.</div>
-              )}
-            </div>
-            <div className="flex justify-end pt-4">
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Evaluate Extension Requests</h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">Approve or decline timeline change requests</p>
+                </div>
+              </div>
+
+              {/* CLOSE BUTTON */}
               <button
+                type="button"
                 onClick={() => setIsReviewRequestsModalOpen(false)}
-                className="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-855 rounded-xl text-[14px] font-semibold border border-slate-400 cursor-pointer"
+                className="text-slate-900 hover:text-black bg-white hover:bg-orange-100 p-2 rounded-xl border border-slate-300 hover:border-orange-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
               >
-                Close Window
+                <X size={18} />
               </button>
             </div>
+
+            <div className="p-5 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+              <div className="max-h-96 overflow-y-auto space-y-3">
+                {deadlineRequests.filter(r => r.status === 'pending').map((req) => (
+                  <div key={req.id} className="p-4 bg-slate-50 rounded-xl border border-slate-300 flex flex-col sm:flex-row justify-between items-start gap-4">
+                    <div className="space-y-1 max-w-md">
+                      <span className="text-[12px] font-semibold text-slate-900">Task ID: {req.task_id}</span>
+                      <h5 className="text-[14px] font-semibold text-slate-950">Task: {req.task?.title}</h5>
+                      <p className="text-[13px] text-slate-900 font-medium italic">"Reason: {req.reason}"</p>
+                      <div className="flex gap-4 text-[12px] text-slate-900 font-semibold pt-1">
+                        <span>Current: {req.current_end_date}</span>
+                        <span>Requested: {req.requested_end_date}</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 self-end sm:self-start">
+                      <button
+                        onClick={() => handleRejectDeadline(req.id)}
+                        className="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded-lg text-[12px] font-semibold cursor-pointer"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        onClick={() => handleApproveDeadline(req.id, req.task_id, req.requested_end_date)}
+                        className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[12px] font-semibold border border-emerald-300 shadow-sm cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {deadlineRequests.filter(r => r.status === 'pending').length === 0 && (
+                  <div className="text-center p-8 text-slate-900 text-[14px] font-semibold">No pending extension requests.</div>
+                )}
+              </div>
+              <div className="flex justify-end pt-4">
+                <button
+                  onClick={() => setIsReviewRequestsModalOpen(false)}
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13.5px] font-semibold border border-slate-300 cursor-pointer"
+                >
+                  Close Window
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* SECURE PROJECT DELETION MODAL */}
-      {isDeleteModalOpen && projectToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white border border-slate-400 rounded-xl p-6 space-y-6 shadow-xl animate-fade-in">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="text-red-650 shrink-0 mt-0.5" size={24} />
-              <div>
-                <h3 className="text-[18px] font-semibold text-slate-950">Confirm Project Deletion</h3>
-                <p className="text-[13px] text-slate-900 font-normal mt-1">
-                  You are about to delete <strong>{projectToDelete.name}</strong>. This will delete all tasks and reports associated with this workspace permanently.
-                </p>
+      {isDeleteModalOpen && projectToDelete && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans">
+          <div className="w-full max-w-md bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[90vh] animate-scale-up">
+            
+            {/* MODAL BANNER / HEADER (PINNED TOP) */}
+            <div className="bg-gradient-to-r from-red-100/90 via-white to-orange-100/80 border-b border-red-200 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
+                  <AlertCircle size={20} className="stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Confirm Project Deletion</h3>
+                  <p className="text-[12px] text-slate-700 font-normal mt-0.5">Permanent workspace removal</p>
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-3">
-              <label className="block text-[12px] font-medium text-slate-900">
-                To confirm, type <span className="font-semibold text-red-700">I confirm to delete this project</span> in the input below:
-              </label>
-              <input
-                type="text"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder="I confirm to delete this project"
-                className="w-full bg-white border border-slate-350 rounded-xl px-3.5 py-2.5 text-slate-900 text-[14px] font-semibold focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
+              {/* CLOSE BUTTON */}
               <button
                 type="button"
                 onClick={() => { setIsDeleteModalOpen(false); setProjectToDelete(null); setDeleteConfirmText(''); }}
-                className="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13px] font-semibold border border-slate-300 cursor-pointer"
+                className="text-slate-900 hover:text-black bg-white hover:bg-red-50 p-2 rounded-xl border border-slate-300 hover:border-red-400 transition-all cursor-pointer shadow-2xs"
+                title="Close"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteProject}
-                disabled={deleteConfirmText !== "I confirm to delete this project"}
-                className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-[13px] font-semibold shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Permanently Delete Project
+                <X size={18} />
               </button>
             </div>
+
+            <div className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
+              <p className="text-[13px] text-slate-900 font-normal">
+                You are about to delete <strong className="font-semibold text-slate-950">{projectToDelete.name}</strong>. This will delete all tasks and reports associated with this workspace permanently.
+              </p>
+
+              <div className="space-y-2">
+                <label className="block text-[12px] font-medium text-slate-900">
+                  To confirm, type <span className="font-semibold text-red-700">I confirm to delete this project</span> in the input below:
+                </label>
+                <input
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="I confirm to delete this project"
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 text-[14px] font-semibold focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setIsDeleteModalOpen(false); setProjectToDelete(null); setDeleteConfirmText(''); }}
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13px] font-semibold border border-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteProject}
+                  disabled={deleteConfirmText !== "I confirm to delete this project"}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-[13px] font-semibold shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Permanently Delete Project
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
