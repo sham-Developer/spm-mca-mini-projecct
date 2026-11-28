@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   FolderKanban, 
+  Eye,
   Plus, 
   Calendar, 
   User, 
@@ -59,6 +60,7 @@ export default function Projects({ userRole, currentUserId }) {
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'detail'
   const [projectInnerTab, setProjectInnerTab] = useState('overview'); // 'overview' or 'resources'
   const [projectViewTab, setProjectViewTab] = useState('list'); // 'list', 'reports'
+  const [reportHistoryModal, setReportHistoryModal] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'planning', 'on_hold', 'completed'
 
   // Modal control states
@@ -659,7 +661,10 @@ export default function Projects({ userRole, currentUserId }) {
 
             <div className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
             <form onSubmit={handleCreateProject} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {/* SECTION 1: BASIC DETAILS & SCOPE */}
+              <div className="bg-slate-100/80 border border-slate-300 rounded-2xl p-4 space-y-3.5 shadow-2xs">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-orange-700">Basic Details & Scope</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-medium text-slate-900 mb-1">Project Workspace Name</label>
                   <input
@@ -800,7 +805,22 @@ export default function Projects({ userRole, currentUserId }) {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-900 mb-1">Brief Description</label>
+                  <textarea
+                    rows="2"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Enter scope parameters & parameters..."
+                    className="w-full bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-slate-950 text-[13px] font-medium focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
+                  ></textarea>
+                </div>
+              </div>
+
+              {/* SECTION 2: CLASSIFICATION & STATUS */}
+              <div className="bg-slate-100/80 border border-slate-300 rounded-2xl p-4 space-y-3 shadow-2xs">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-orange-700">Classification & Status</h4>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-medium text-slate-900 mb-1">Project Category</label>
                   <input
@@ -849,20 +869,13 @@ export default function Projects({ userRole, currentUserId }) {
                     <option value="completed">Completed</option>
                   </select>
                 </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-slate-900 mb-1">Brief Description</label>
-                <textarea
-                  rows="2"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Enter scope parameters & parameters..."
-                  className="w-full bg-white border border-slate-300 rounded-2xl px-3.5 py-2 text-slate-950 text-[13px] font-medium focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                ></textarea>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {/* SECTION 3: TIMELINE & OWNERSHIP */}
+              <div className="bg-slate-100/80 border border-slate-300 rounded-2xl p-4 space-y-3 shadow-2xs">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-orange-700">Timeline & Ownership</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-medium text-slate-900 mb-1">Start Date</label>
                   <input
@@ -908,6 +921,7 @@ export default function Projects({ userRole, currentUserId }) {
                     />
                   </div>
                 )}
+              </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
@@ -1149,83 +1163,84 @@ export default function Projects({ userRole, currentUserId }) {
                   </div>
 
                   {/* PROJECT META CARD */}
-                  <div className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-4">
-                    {/* Top Row: Title, Description, Priority & Action Button */}
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                      <div className="space-y-1 max-w-2xl">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <h3 className="text-[20px] font-bold text-slate-950 tracking-tight">{selectedProject.name}</h3>
-                          <span className={`text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-md border ${
-                            (selectedProject.priority || '').toLowerCase() === 'high'
-                              ? 'bg-rose-50 text-rose-700 border-rose-300'
-                              : (selectedProject.priority || '').toLowerCase() === 'low'
-                              ? 'bg-slate-100 text-slate-700 border-slate-300'
-                              : 'bg-amber-50 text-amber-700 border-amber-300'
-                          }`}>
-                            {selectedProject.priority || 'Medium'}
-                          </span>
+                  <div className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-2.5">
+                    {/* Top Row: Title, Priority, Info Tooltip, Dates & Action Button */}
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h3 className="text-[20px] font-bold text-slate-950 tracking-tight">{selectedProject.name}</h3>
+                        <span className={`text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-md border ${
+                          (selectedProject.priority || '').toLowerCase() === 'high'
+                            ? 'bg-rose-50 text-rose-700 border-rose-300'
+                            : (selectedProject.priority || '').toLowerCase() === 'low'
+                            ? 'bg-slate-100 text-slate-700 border-slate-300'
+                            : 'bg-amber-50 text-amber-700 border-amber-300'
+                        }`}>
+                          {selectedProject.priority || 'Medium'}
+                        </span>
+
+                        {/* Info Icon with Hover Tooltip for Initiated By & Team Head */}
+                        <div className="relative group inline-flex items-center">
+                          <button
+                            type="button"
+                            className="p-1 rounded-full text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors cursor-pointer"
+                            aria-label="Project details"
+                          >
+                            <Info size={16} />
+                          </button>
+                          <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full mt-2 z-30 w-60 bg-slate-900 text-white text-xs rounded-xl p-3 shadow-xl pointer-events-none">
+                            <div className="space-y-1.5">
+                              <div>
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Initiated By</span>
+                                <span className="font-semibold text-white">{selectedProject.client?.company || selectedProject.client?.name || 'Client Lead'}</span>
+                              </div>
+                              <div className="border-t border-slate-700 pt-1.5">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Team Head</span>
+                                <span className="font-semibold text-white">{selectedProject.project_head?.full_name || 'Software Admin'}</span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        {selectedProject.description && (
-                          <p className="text-[13px] text-slate-700 font-normal leading-relaxed">{selectedProject.description}</p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-4">
+                        <div className="flex items-center gap-3 text-[12.5px]">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar size={14} className="text-slate-500" />
+                            <span className="text-slate-600 font-medium">Start:</span>
+                            <span className="font-semibold text-slate-950">{formatDate(selectedProject.start_date)}</span>
+                          </div>
+                          <div className="w-px h-4 bg-slate-300"></div>
+                          <div className="flex items-center gap-1.5">
+                            <Clock size={14} className="text-rose-600" />
+                            <span className="text-slate-600 font-medium">Deadline:</span>
+                            <span className="font-semibold text-rose-700">{formatDate(selectedProject.end_date)}</span>
+                          </div>
+                        </div>
+
+                        {(userRole === 'admin' || userRole === 'project_head') && (
+                          <button
+                            onClick={() => {
+                              setEditingTask(null);
+                              setTaskTitle('');
+                              setTaskDescription('');
+                              setAssignedTo('');
+                              setTaskStart('');
+                              setTaskEnd('');
+                              setShowTaskForm(true);
+                            }}
+                            className="flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer transition-all shadow-md shadow-orange-600/20 active:scale-95 shrink-0"
+                          >
+                            <Plus size={15} className="stroke-[2.5]" />
+                            <span>Add / Edit Task</span>
+                          </button>
                         )}
                       </div>
-
-                      {(userRole === 'admin' || userRole === 'project_head') && (
-                        <button
-                          onClick={() => {
-                            setEditingTask(null);
-                            setTaskTitle('');
-                            setTaskDescription('');
-                            setAssignedTo('');
-                            setTaskStart('');
-                            setTaskEnd('');
-                            setShowTaskForm(true);
-                          }}
-                          className="flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer transition-all shadow-md shadow-orange-600/20 active:scale-95 shrink-0 self-start sm:self-auto"
-                        >
-                          <Plus size={15} className="stroke-[2.5]" />
-                          <span>Add / Edit Task</span>
-                        </button>
-                      )}
                     </div>
 
-                    {/* Bottom Metadata Badges Bar */}
-                    <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        {/* Initiated By Badge */}
-                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
-                          <Users size={15} className="text-orange-600 shrink-0" />
-                          <div className="text-[12px] leading-tight">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Initiated By</span>
-                            <span className="font-semibold text-slate-950">{selectedProject.client?.company || selectedProject.client?.name || 'Client Lead'}</span>
-                          </div>
-                        </div>
-
-                        {/* Team Head Badge */}
-                        <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
-                          <User size={15} className="text-orange-600 shrink-0" />
-                          <div className="text-[12px] leading-tight">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Team Head</span>
-                            <span className="font-semibold text-slate-950">{selectedProject.project_head?.full_name || 'Software Admin'}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Dates on Right */}
-                      <div className="flex items-center gap-4 text-[12.5px]">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar size={14} className="text-slate-500" />
-                          <span className="text-slate-600 font-medium">Start:</span>
-                          <span className="font-semibold text-slate-950">{formatDate(selectedProject.start_date)}</span>
-                        </div>
-                        <div className="w-px h-4 bg-slate-300"></div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock size={14} className="text-rose-600" />
-                          <span className="text-slate-600 font-medium">Deadline:</span>
-                          <span className="font-semibold text-rose-700">{formatDate(selectedProject.end_date)}</span>
-                        </div>
-                      </div>
-                    </div>
+                    {/* Description below */}
+                    {selectedProject.description && (
+                      <p className="text-[13px] text-slate-700 font-normal leading-relaxed">{selectedProject.description}</p>
+                    )}
                   </div>
 
                   {/* SUB-TABS ACTIONS SELECTORS */}
@@ -1258,14 +1273,14 @@ export default function Projects({ userRole, currentUserId }) {
                           <table className="w-full border-collapse">
                             <thead>
                               <tr className="bg-[#3715ca] text-white">
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300 w-16">S.No.</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Task Title</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Assigned Developer</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Start</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Deadline</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Progress</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Status</th>
-                                <th className="px-4 py-2.5 text-[12px] font-semibold text-center border border-slate-300">Actions</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300 w-16">S.No.</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Task Title</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Assigned Developer</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Start</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Deadline</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Progress</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-left border border-slate-300">Status</th>
+                                <th className="px-4 py-3 text-[13px] font-semibold text-center border border-slate-300">Actions</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-300">
@@ -1273,29 +1288,29 @@ export default function Projects({ userRole, currentUserId }) {
                                 .filter(t => t.project_id === selectedProject.id)
                                 .map((task, idx) => (
                                   <tr key={task.id} className="hover:bg-slate-50 transition-colors">
-                                    <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300">{idx + 1}</td>
-                                    <td className="px-4 py-3 text-[14px] font-normal text-slate-950 border border-slate-300">
+                                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300">{idx + 1}</td>
+                                    <td className="px-4 py-3 text-sm font-medium text-slate-950 border border-slate-300">
                                       <div>{task.title}</div>
-                                      <div className="text-[11px] text-slate-900 font-medium mt-0.5">{task.description}</div>
+                                      <div className="text-xs text-slate-700 font-normal mt-0.5">{task.description}</div>
                                     </td>
-                                    <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300">
+                                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300">
                                       {task.assigned_user?.full_name || 'Unassigned'}
                                     </td>
-                                    <td className="px-4 py-3 text-[12px] font-normal text-slate-900 border border-slate-300">{formatDate(task.start_date)}</td>
-                                    <td className="px-4 py-3 text-[12px] font-normal text-slate-900 border border-slate-300">{formatDate(task.end_date)}</td>
+                                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300">{formatDate(task.start_date)}</td>
+                                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300">{formatDate(task.end_date)}</td>
                                     <td className="px-4 py-3 border border-slate-300">
                                       <div className="flex items-center gap-2">
-                                        <div className="w-16 bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-300">
+                                        <div className="w-20 bg-slate-200 rounded-full h-2.5 overflow-hidden border border-slate-300">
                                           <div 
                                             className="bg-orange-600 h-full rounded-full transition-all duration-300"
                                             style={{ width: `${task.progress || 0}%` }}
                                           ></div>
                                         </div>
-                                        <span className="text-[11px] font-medium text-slate-900">{task.progress || 0}%</span>
+                                        <span className="text-xs font-semibold text-slate-900">{task.progress || 0}%</span>
                                       </div>
                                     </td>
                                     <td className="px-4 py-3 border border-slate-300">
-                                      <span className={`text-[10px] font-medium uppercase px-2 py-0.5 rounded ${
+                                      <span className={`text-xs font-medium uppercase px-2.5 py-1 rounded ${
                                         task.status === 'completed' 
                                           ? 'bg-emerald-100 text-emerald-950 border border-emerald-400'
                                           : task.status === 'in_progress'
@@ -1321,7 +1336,7 @@ export default function Projects({ userRole, currentUserId }) {
                                               setReportModalTab('form');
                                               setIsReportModalOpen(true);
                                             }}
-                                            className="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 text-white rounded-full text-[10.5px] font-medium shadow-sm cursor-pointer transition-colors whitespace-nowrap"
+                                            className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-full text-xs font-medium shadow-sm cursor-pointer transition-colors whitespace-nowrap"
                                             title="Put Progress Report"
                                           >
                                             Put Report
@@ -1336,7 +1351,7 @@ export default function Projects({ userRole, currentUserId }) {
                                               setReportModalTab('history');
                                               setIsReportModalOpen(true);
                                             }}
-                                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 rounded-full text-[10.5px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                                            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 rounded-full text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
                                             title="View Task Reports"
                                           >
                                             View Reports
@@ -1501,63 +1516,97 @@ export default function Projects({ userRole, currentUserId }) {
                         <div className="max-h-96 overflow-y-auto border border-slate-300 rounded-[20px]">
                           <table className="w-full border-separate border-spacing-0">
                             <thead>
-                              <tr className="bg-slate-700 text-white text-[11px] uppercase">
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400 rounded-tl-[19px]">S.No</th>
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400">Developer</th>
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400">Task Title</th>
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400">Progress</th>
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400">Date Submitted</th>
-                                <th className="px-3 py-2 text-left border-r border-b border-slate-400">Status</th>
-                                <th className="px-3 py-2 text-left border-b border-slate-400 rounded-tr-[19px]">Remarks</th>
+                              <tr className="bg-slate-700 text-white text-xs uppercase">
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400 rounded-tl-[19px]">S.No</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Developer</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Task Title</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Progress</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Date Submitted</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Status</th>
+                                <th className="px-4 py-3 text-left border-r border-b border-slate-400">Remarks</th>
+                                <th className="px-4 py-3 text-center border-b border-slate-400 rounded-tr-[19px]">Action</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 text-[12px] font-medium">
-                              {reports
-                                .filter(r => {
+                            <tbody className="divide-y divide-slate-200 text-sm font-medium">
+                              {(() => {
+                                const projectReports = reports.filter(r => {
                                   const task = tasks.find(t => t.id === r.task_id);
                                   return task && task.project_id === selectedProject.id;
-                                })
-                                .map((rep, index) => (
-                                  <tr key={rep.id} className="hover:bg-slate-50">
-                                    <td className="px-3 py-2 font-normal text-slate-900 border-r border-slate-200">{index + 1}</td>
-                                    <td className="px-3 py-2 font-normal text-slate-900 border-r border-slate-200">
-                                      {rep.user?.full_name || teamMembers.find(m => m.id === rep.submitted_by)?.full_name || 'Developer'}
-                                    </td>
-                                    <td className="px-3 py-2 text-slate-900 border-r border-slate-200">
-                                      {rep.task?.title || tasks.find(t => t.id === rep.task_id)?.title || 'Task'}
-                                    </td>
-                                    <td className="px-3 py-2 font-normal text-slate-900 border-r border-slate-200">
-                                      <span className="bg-orange-50 border border-orange-200 text-orange-800 px-2 py-0.5 rounded-md text-[11px]">
-                                        {rep.progress ?? (tasks.find(t => t.id === rep.task_id)?.progress || 0)}%
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-slate-900 border-r border-slate-200 font-normal">
-                                      {formatDate(rep.created_at)}
-                                    </td>
-                                    <td className="px-3 py-2 border-r border-slate-200">
-                                      <span className={`px-2 py-0.5 rounded text-[10px] font-medium border uppercase ${
-                                        rep.status === 'approved' 
-                                          ? 'bg-emerald-100 border-emerald-400 text-emerald-950'
-                                          : 'bg-amber-100 border-amber-400 text-amber-950'
-                                      }`}>
-                                        {rep.status === 'approved' ? 'Approved' : 'Pending Review'}
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-slate-900" title={rep.content}>
-                                      {rep.content}
-                                    </td>
-                                  </tr>
-                                ))}
-                              {reports.filter(r => {
-                                const task = tasks.find(t => t.id === r.task_id);
-                                return task && task.project_id === selectedProject.id;
-                              }).length === 0 && (
-                                <tr>
-                                  <td colSpan={7} className="text-center p-6 text-slate-705 font-normal text-[13px]">
-                                    No progress reports submitted yet.
-                                  </td>
-                                </tr>
-                              )}
+                                });
+
+                                if (projectReports.length === 0) {
+                                  return (
+                                    <tr>
+                                      <td colSpan={8} className="text-center p-6 text-slate-705 font-normal text-[13px]">
+                                        No progress reports submitted yet.
+                                      </td>
+                                    </tr>
+                                  );
+                                }
+
+                                const groupedByTask = Object.values(
+                                  projectReports.reduce((acc, rep) => {
+                                    const key = rep.task_id || rep.task?.title || rep.id;
+                                    if (!acc[key]) acc[key] = [];
+                                    acc[key].push(rep);
+                                    return acc;
+                                  }, {})
+                                ).map(group =>
+                                  [...group].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                                );
+
+                                return groupedByTask.map((group, index) => {
+                                  const rep = group[0];
+                                  const developerName = rep.user?.full_name || teamMembers.find(m => m.id === rep.submitted_by)?.full_name || 'Developer';
+                                  const taskTitle = rep.task?.title || tasks.find(t => t.id === rep.task_id)?.title || 'Task';
+                                  return (
+                                    <tr key={rep.task_id || rep.id} className="hover:bg-slate-50">
+                                      <td className="px-4 py-3 font-normal text-slate-900 border-r border-slate-200">{index + 1}</td>
+                                      <td className="px-4 py-3 font-normal text-slate-900 border-r border-slate-200">
+                                        {developerName}
+                                      </td>
+                                      <td className="px-4 py-3 text-slate-900 border-r border-slate-200">
+                                        {taskTitle}
+                                      </td>
+                                      <td className="px-4 py-3 font-normal text-slate-900 border-r border-slate-200">
+                                        <span className="bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-1 rounded-md text-xs">
+                                          {rep.progress ?? (tasks.find(t => t.id === rep.task_id)?.progress || 0)}%
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-3 text-slate-900 border-r border-slate-200 font-normal">
+                                        {formatDate(rep.created_at)}
+                                      </td>
+                                      <td className="px-4 py-3 border-r border-slate-200">
+                                        <span className={`px-2.5 py-1 rounded text-xs font-medium border uppercase ${
+                                          rep.status === 'approved' 
+                                            ? 'bg-emerald-100 border-emerald-400 text-emerald-950'
+                                            : 'bg-amber-100 border-amber-400 text-amber-950'
+                                        }`}>
+                                          {rep.status === 'approved' ? 'Approved' : 'Pending Review'}
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-3 text-slate-900 border-r border-slate-200 font-normal" title={rep.content}>
+                                        {rep.content}
+                                      </td>
+                                      <td className="px-4 py-3 text-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => setReportHistoryModal({ taskTitle, developerName, reports: group })}
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-700 border border-slate-300 hover:border-orange-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                        >
+                                          <Eye size={14} />
+                                          <span>View Reports</span>
+                                          {group.length > 1 && (
+                                            <span className="ml-0.5 px-1.5 py-0.5 bg-orange-100 text-orange-800 rounded-full text-[11px]">
+                                              {group.length}
+                                            </span>
+                                          )}
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  );
+                                });
+                              })()}
                             </tbody>
                           </table>
                         </div>
@@ -1566,6 +1615,91 @@ export default function Projects({ userRole, currentUserId }) {
                   )}
                 </>
 
+
+              {/* TASK REPORT HISTORY MODAL */}
+              {reportHistoryModal && createPortal(
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm animate-fade-in font-sans"
+                  onClick={() => setReportHistoryModal(null)}
+                >
+                  <div
+                    className="w-full max-w-5xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden text-slate-950 flex flex-col max-h-[85vh] animate-scale-up"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="bg-gradient-to-r from-orange-100/90 via-white to-amber-100/80 border-b border-orange-200 px-6 py-4 flex items-center justify-between shrink-0">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-600/30">
+                          <ClipboardList size={22} />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-lg sm:text-xl font-semibold text-slate-950 leading-tight truncate">
+                            {reportHistoryModal.taskTitle}
+                          </h3>
+                          <p className="text-sm text-slate-700 font-normal mt-0.5">
+                            Submission history ({reportHistoryModal.reports.length} {reportHistoryModal.reports.length === 1 ? 'report' : 'reports'})
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReportHistoryModal(null)}
+                        className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                        title="Close"
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
+
+                    <div className="p-6 overflow-y-auto">
+                      <div className="border border-slate-300 rounded-2xl overflow-hidden">
+                        <table className="w-full border-separate border-spacing-0">
+                          <thead>
+                            <tr className="bg-slate-700 text-white text-xs uppercase">
+                              <th className="px-4 py-3 text-left border-r border-b border-slate-400">S.No</th>
+                              <th className="px-4 py-3 text-left border-r border-b border-slate-400">Developer</th>
+                              <th className="px-4 py-3 text-left border-r border-b border-slate-400">Progress</th>
+                              <th className="px-4 py-3 text-left border-r border-b border-slate-400">Date Submitted</th>
+                              <th className="px-4 py-3 text-left border-r border-b border-slate-400">Status</th>
+                              <th className="px-4 py-3 text-left border-b border-slate-400">Remarks</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 text-sm font-medium">
+                            {reportHistoryModal.reports.map((rep, idx) => (
+                              <tr key={rep.id} className="hover:bg-slate-50">
+                                <td className="px-4 py-3.5 font-normal text-slate-900 border-r border-slate-200">{idx + 1}</td>
+                                <td className="px-4 py-3.5 font-normal text-slate-900 border-r border-slate-200">
+                                  {rep.user?.full_name || teamMembers.find(m => m.id === rep.submitted_by)?.full_name || reportHistoryModal.developerName}
+                                </td>
+                                <td className="px-4 py-3.5 font-normal text-slate-900 border-r border-slate-200">
+                                  <span className="bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-1 rounded-md text-xs">
+                                    {rep.progress ?? 0}%
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-slate-900 border-r border-slate-200 font-normal">
+                                  {formatDate(rep.created_at)}
+                                </td>
+                                <td className="px-4 py-3.5 border-r border-slate-200">
+                                  <span className={`px-2.5 py-1 rounded text-xs font-medium border uppercase ${
+                                    rep.status === 'approved'
+                                      ? 'bg-emerald-100 border-emerald-400 text-emerald-950'
+                                      : 'bg-amber-100 border-amber-400 text-amber-950'
+                                  }`}>
+                                    {rep.status === 'approved' ? 'Approved' : 'Pending Review'}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-slate-900 font-normal">
+                                  {rep.content || '--'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>,
+                document.body
+              )}
 
               {/* ADD / EDIT TASK POPUP MODAL */}
               {showTaskForm && createPortal(

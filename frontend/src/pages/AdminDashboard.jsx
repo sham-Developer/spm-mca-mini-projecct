@@ -306,14 +306,14 @@ export default function AdminDashboard() {
               </Link>
             </div>
 
-            <div className="divide-y divide-slate-100 overflow-y-auto pr-1">
+            <div className="divide-y divide-slate-100 overflow-y-auto overflow-x-hidden pr-1">
               {clients.slice(0, 4).map((client) => {
                 const initials = client.name 
                   ? client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() 
                   : 'CL';
                 return (
-                  <div key={client.id} className="py-2 sm:py-2.5 flex items-center justify-between hover:bg-slate-50 -mx-1.5 px-1.5 rounded-lg transition-colors">
-                    <div className="flex items-center gap-2.5">
+                  <div key={client.id} className="py-2 sm:py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 px-1.5 rounded-lg transition-colors">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center font-medium text-xs border border-slate-300 shrink-0">
                         {initials}
                       </div>

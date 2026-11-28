@@ -23,6 +23,9 @@ import { useUI } from '../components/UIProvider';
 export default function LeavesPermissions({ user }) {
   const { showToast } = useUI();
   const [activeTab, setActiveTab] = useState('my_requests'); // 'my_requests' or 'team_requests' (for head/admin)
+  const [myPage, setMyPage] = useState(1);
+  const [teamPage, setTeamPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
   const [myLeaves, setMyLeaves] = useState([]);
   const [teamLeaves, setTeamLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -332,31 +335,33 @@ export default function LeavesPermissions({ user }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[1150px] text-left border-collapse">
               <thead>
                 <tr className="bg-[#3715ca] text-white">
-                  <th className="px-4 py-3 text-[12.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-36">Category</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-44">Duration</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[200px]">Reason & Purpose</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Category</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[210px] whitespace-nowrap">Duration</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[200px]">Reason & Purpose</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
                 </tr>
               </thead>
               <tbody>
-                {displayedMyLeaves.map((item, idx) => (
+                {displayedMyLeaves
+                  .slice((myPage - 1) * ITEMS_PER_PAGE, myPage * ITEMS_PER_PAGE)
+                  .map((item, idx) => (
                   <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300 text-center">
-                      {idx + 1}
+                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300 text-center">
+                      {(myPage - 1) * ITEMS_PER_PAGE + idx + 1}
                     </td>
                     <td className="px-4 py-3 border border-slate-300">
-                      <span className="px-2.5 py-1 bg-slate-100 border border-slate-300 text-slate-950 rounded-md text-[11.5px] font-medium uppercase block w-fit">
+                      <span className="px-2.5 py-1 bg-slate-100 border border-slate-300 text-slate-950 rounded-md text-xs font-medium uppercase block w-fit">
                         {item.leave_type?.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-[12.5px] text-slate-950 font-normal">
+                    <td className="px-4 py-3 border border-slate-300 text-sm text-slate-950 font-normal whitespace-nowrap">
                       <div>{formatDateToDMY(item.start_date)} to {formatDateToDMY(item.end_date)}</div>
                       <span className="text-[11px] font-medium text-slate-900">({item.days} day{item.days > 1 ? 's' : ''})</span>
                     </td>
@@ -419,6 +424,31 @@ export default function LeavesPermissions({ user }) {
               </tbody>
             </table>
           </div>
+          {Math.ceil(displayedMyLeaves.length / ITEMS_PER_PAGE) > 1 && (
+            <div className="px-4 py-3 border-t border-slate-300 bg-slate-50 flex items-center justify-between text-xs">
+              <span className="text-slate-700 font-medium">
+                Page {myPage} of {Math.ceil(displayedMyLeaves.length / ITEMS_PER_PAGE)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={myPage === 1}
+                  onClick={() => setMyPage(p => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={myPage >= Math.ceil(displayedMyLeaves.length / ITEMS_PER_PAGE)}
+                  onClick={() => setMyPage(p => Math.min(Math.ceil(displayedMyLeaves.length / ITEMS_PER_PAGE), p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* SUBORDINATES / TEAM LEAVES VIEW (FOR PROJECT HEADS & ADMINS) */
@@ -440,39 +470,41 @@ export default function LeavesPermissions({ user }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[1150px] text-left border-collapse">
               <thead>
                 <tr className="bg-[#3715ca] text-white">
-                  <th className="px-4 py-3 text-[12.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[180px]">Team Member</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-32">Type</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-44">Duration</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[200px]">Reason</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
-                  <th className="px-4 py-3 text-[12.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[180px]">Team Member</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-32">Type</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[210px] whitespace-nowrap">Duration</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[200px]">Reason</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
                   {(isAdmin || isProjectHead) && (
-                    <th className="px-4 py-3 text-[12.5px] font-semibold text-center border border-slate-300 w-32">Actions</th>
+                    <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-32">Actions</th>
                   )}
                 </tr>
               </thead>
               <tbody>
-                {displayedTeamLeaves.map((item, idx) => (
+                {displayedTeamLeaves
+                  .slice((teamPage - 1) * ITEMS_PER_PAGE, teamPage * ITEMS_PER_PAGE)
+                  .map((item, idx) => (
                   <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 text-[13px] font-normal text-slate-900 border border-slate-300 text-center">
-                      {idx + 1}
+                    <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300 text-center">
+                      {(teamPage - 1) * ITEMS_PER_PAGE + idx + 1}
                     </td>
                     <td className="px-4 py-3 border border-slate-300">
                       <span className="block text-[14px] font-medium text-slate-950">{item.user?.full_name || 'Employee'}</span>
                       <span className="block text-[11px] font-normal text-slate-900">{item.user?.department || 'Staff'} &bull; <span className="capitalize">{item.user?.role?.replace('_', ' ') || 'Member'}</span></span>
                     </td>
                     <td className="px-4 py-3 border border-slate-300">
-                      <span className="px-2.5 py-1 bg-slate-100 border border-slate-300 text-slate-950 rounded-md text-[11.5px] font-medium uppercase block w-fit">
+                      <span className="px-2.5 py-1 bg-slate-100 border border-slate-300 text-slate-950 rounded-md text-xs font-medium uppercase block w-fit">
                         {item.leave_type?.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-[12.5px] text-slate-950 font-normal">
+                    <td className="px-4 py-3 border border-slate-300 text-sm text-slate-950 font-normal whitespace-nowrap">
                       <div>{formatDateToDMY(item.start_date)} to {formatDateToDMY(item.end_date)}</div>
                       <span className="text-[11px] font-medium text-slate-900">({item.days} day{item.days > 1 ? 's' : ''})</span>
                     </td>
@@ -565,6 +597,31 @@ export default function LeavesPermissions({ user }) {
               </tbody>
             </table>
           </div>
+          {Math.ceil(displayedTeamLeaves.length / ITEMS_PER_PAGE) > 1 && (
+            <div className="px-4 py-3 border-t border-slate-300 bg-slate-50 flex items-center justify-between text-xs">
+              <span className="text-slate-700 font-medium">
+                Page {teamPage} of {Math.ceil(displayedTeamLeaves.length / ITEMS_PER_PAGE)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={teamPage === 1}
+                  onClick={() => setTeamPage(p => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={teamPage >= Math.ceil(displayedTeamLeaves.length / ITEMS_PER_PAGE)}
+                  onClick={() => setTeamPage(p => Math.min(Math.ceil(displayedTeamLeaves.length / ITEMS_PER_PAGE), p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -676,14 +733,14 @@ export default function LeavesPermissions({ user }) {
                 <button
                   type="button"
                   onClick={() => setIsApplyModalOpen(false)}
-                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[12.5px] font-semibold border border-slate-300 cursor-pointer"
+                  className="px-4 py-2 bg-slate-50 hover:bg-slate-100 text-slate-900 rounded-xl text-[13.5px] font-semibold border border-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12.5px] font-semibold shadow-md shadow-orange-600/20 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[13.5px] font-semibold shadow-md shadow-orange-600/20 cursor-pointer flex items-center gap-1.5"
                 >
                   {submitting && <div className="animate-spin rounded-full h-3 w-3 border-t-2 border-white"></div>}
                   <span>Submit Request</span>
@@ -773,7 +830,7 @@ export default function LeavesPermissions({ user }) {
                 type="button"
                 onClick={() => { setReviewTarget(null); setReviewRemarks(''); }}
                 disabled={reviewSubmitting}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12.5px] font-semibold border border-slate-300 cursor-pointer transition-colors"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[13.5px] font-semibold border border-slate-300 cursor-pointer transition-colors"
               >
                 Cancel
               </button>
@@ -781,7 +838,7 @@ export default function LeavesPermissions({ user }) {
                 type="button"
                 onClick={handleReviewTeamLeave}
                 disabled={reviewSubmitting}
-                className={`px-5 py-2 text-white rounded-xl text-[12.5px] font-semibold shadow-md cursor-pointer transition-all flex items-center gap-1.5 ${
+                className={`px-5 py-2 text-white rounded-xl text-[13.5px] font-semibold shadow-md cursor-pointer transition-all flex items-center gap-1.5 ${
                   reviewTarget.status === 'approved'
                     ? 'bg-emerald-600 hover:bg-emerald-500'
                     : 'bg-red-600 hover:bg-red-500'
