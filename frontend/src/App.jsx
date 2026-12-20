@@ -10,6 +10,7 @@ import ClientManagement from './pages/ClientManagement';
 import HRManagement from './pages/HRManagement';
 import Projects from './pages/Projects';
 import LeavesPermissions from './pages/LeavesPermissions';
+import MyReports from './pages/MyReports';
 import UIProvider from './components/UIProvider';
 
 export default function App() {
@@ -142,6 +143,14 @@ export default function App() {
               </ProtectedLayout>
             } 
           />
+          <Route 
+            path="/head/reports" 
+            element={
+              <ProtectedLayout allowedRoles={['project_head']} title="My Daily Work Reports">
+                <MyReports user={user} />
+              </ProtectedLayout>
+            } 
+          />
 
           {/* TEAM MEMBER WORKSPACE */}
           <Route 
@@ -165,6 +174,14 @@ export default function App() {
             element={
               <ProtectedLayout allowedRoles={['team_member']} title="Leaves & Permissions Portal">
                 <LeavesPermissions user={user} />
+              </ProtectedLayout>
+            } 
+          />
+          <Route 
+            path="/member/reports" 
+            element={
+              <ProtectedLayout allowedRoles={['team_member']} title="My Daily Work Reports">
+                <MyReports user={user} />
               </ProtectedLayout>
             } 
           />

@@ -478,9 +478,6 @@ app.post('/api/projects', async (req, res) => {
     created_at: new Date().toISOString()
   };
 
-  invalidateCache('projects');
-  notifyDbChange('projects', { action: 'change' });
-
   const db = getDb();
   if (db) {
     try {
@@ -502,6 +499,8 @@ app.post('/api/projects', async (req, res) => {
         );
       }
 
+      invalidateCache('projects');
+      notifyDbChange('projects', { action: 'change' });
       return res.status(201).json(sanitizeDoc(newProject));
     } catch (err) {
       return res.status(500).json({ error: err.message });
@@ -509,6 +508,8 @@ app.post('/api/projects', async (req, res) => {
   }
 
   projectsStore.unshift(newProject);
+  invalidateCache('projects');
+  notifyDbChange('projects', { action: 'change' });
   res.status(201).json(newProject);
 });
 
@@ -518,9 +519,6 @@ app.put('/api/projects/:id', async (req, res) => {
   delete updates._id;
   delete updates.id;
   if (updates.budget) updates.budget = Number(updates.budget);
-
-  invalidateCache('projects');
-  notifyDbChange('projects', { action: 'change' });
 
   const db = getDb();
   if (db) {
@@ -550,8 +548,16 @@ app.put('/api/projects/:id', async (req, res) => {
             'Project Head Handover',
             `You are now assigned as the Project Head for project "${result.name}".`
           );
+        } else if (result.project_head_id) {
+          await createNotification(
+            result.project_head_id,
+            'Project Updated',
+            `Project "${result.name}" details have been updated.`
+          );
         }
 
+        invalidateCache('projects');
+        notifyDbChange('projects', { action: 'change' });
         return res.json(sanitizeDoc(result));
       }
     } catch (err) {
@@ -562,6 +568,8 @@ app.put('/api/projects/:id', async (req, res) => {
   const idx = projectsStore.findIndex(p => String(p.id) === String(id));
   if (idx !== -1) {
     projectsStore[idx] = { ...projectsStore[idx], ...updates };
+    invalidateCache('projects');
+    notifyDbChange('projects', { action: 'change' });
     return res.json(projectsStore[idx]);
   }
   res.status(404).json({ error: 'Project not found' });
@@ -569,10 +577,6 @@ app.put('/api/projects/:id', async (req, res) => {
 
 app.delete('/api/projects/:id', async (req, res) => {
   const { id } = req.params;
-  invalidateCache('projects', 'tasks');
-  notifyDbChange('projects', { action: 'delete' });
-  notifyDbChange('tasks', { action: 'delete' });
-
   const db = getDb();
   if (db) {
     try {
@@ -581,6 +585,9 @@ app.delete('/api/projects/:id', async (req, res) => {
         db.collection('tasks').deleteMany({ project_id: String(id) }),
         db.collection('project_history').deleteMany({ project_id: String(id) })
       ]);
+      invalidateCache('projects', 'tasks');
+      notifyDbChange('projects', { action: 'delete' });
+      notifyDbChange('tasks', { action: 'delete' });
       return res.json({ message: 'Project and associated tasks deleted successfully' });
     } catch (err) {
       return res.status(500).json({ error: err.message });

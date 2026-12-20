@@ -72,6 +72,7 @@ export default function Projects({ userRole, currentUserId }) {
 
   // Focus targets
   const [selectedProject, setSelectedProject] = useState(null);
+  const [isMyTasksModalOpen, setIsMyTasksModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
 
   // Safe Project Deletion States
@@ -92,6 +93,8 @@ export default function Projects({ userRole, currentUserId }) {
         method: 'DELETE'
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast('Project deleted successfully.', 'success');
         setIsDeleteModalOpen(false);
         setProjectToDelete(null);
         setDeleteConfirmText('');
@@ -100,9 +103,12 @@ export default function Projects({ userRole, currentUserId }) {
           setViewMode('list');
           setSelectedProject(null);
         }
+      } else {
+        showToast('Failed to delete project.', 'error');
       }
     } catch (e) {
       console.error("Error deleting project:", e);
+      showToast('Error deleting project.', 'error');
     }
   };
 
@@ -174,10 +180,15 @@ export default function Projects({ userRole, currentUserId }) {
         })
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast(`Project status updated to "${newStatus}".`, 'success');
         loadAllData();
+      } else {
+        showToast('Failed to update project status.', 'error');
       }
     } catch (e) {
       console.error('Error updating project status:', e);
+      showToast('Error updating project status.', 'error');
     }
   };
 
@@ -271,7 +282,7 @@ export default function Projects({ userRole, currentUserId }) {
       }
     };
     socket.on('db_changed', handleDbChange);
-    return () => {
+  return () => {
       socket.off('db_changed', handleDbChange);
     };
   }, []);
@@ -349,6 +360,8 @@ export default function Projects({ userRole, currentUserId }) {
         })
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast(editingProject ? 'Project updated successfully.' : 'Project created successfully.', 'success');
         setIsProjectModalOpen(false);
         setProjectName('');
         setClientId('');
@@ -371,9 +384,12 @@ export default function Projects({ userRole, currentUserId }) {
             setSelectedProject(updatedProj);
           }
         }
+      } else {
+        showToast(editingProject ? 'Failed to update project.' : 'Failed to create project.', 'error');
       }
     } catch (e) {
       console.error(e);
+      showToast('Error saving project.', 'error');
     }
   };
 
@@ -399,6 +415,8 @@ export default function Projects({ userRole, currentUserId }) {
         body: JSON.stringify(body)
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast(editingTask ? 'Task updated successfully.' : 'Task created successfully.', 'success');
         setIsTaskModalOpen(false);
         setTaskTitle('');
         setTaskDescription('');
@@ -408,9 +426,12 @@ export default function Projects({ userRole, currentUserId }) {
         setShowTaskForm(false);
         setEditingTask(null);
         loadAllData();
+      } else {
+        showToast(editingTask ? 'Failed to update task.' : 'Failed to create task.', 'error');
       }
     } catch (e) {
       console.error(e);
+      showToast('Error saving task.', 'error');
     }
   };
 
@@ -421,10 +442,15 @@ export default function Projects({ userRole, currentUserId }) {
         method: 'DELETE'
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast('Task deleted successfully.', 'success');
         loadAllData();
+      } else {
+        showToast('Failed to delete task.', 'error');
       }
     } catch (e) {
       console.error(e);
+      showToast('Error deleting task.', 'error');
     }
   };
 
@@ -444,13 +470,18 @@ export default function Projects({ userRole, currentUserId }) {
         })
       });
       if (response.ok) {
+        invalidateClientCache();
+        showToast('Deadline extension request submitted.', 'success');
         setIsRequestModalOpen(false);
         setRequestedEndDate('');
         setExtensionReason('');
         loadAllData();
+      } else {
+        showToast('Failed to submit deadline request.', 'error');
       }
     } catch (e) {
       console.error(e);
+      showToast('Error submitting deadline request.', 'error');
     }
   };
 
@@ -468,9 +499,12 @@ export default function Projects({ userRole, currentUserId }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ end_date: approvedDate })
       });
+      invalidateClientCache();
+      showToast('Deadline extension approved.', 'success');
       loadAllData();
     } catch (e) {
       console.error(e);
+      showToast('Error approving deadline request.', 'error');
     }
   };
 
@@ -481,9 +515,12 @@ export default function Projects({ userRole, currentUserId }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'rejected' })
       });
+      invalidateClientCache();
+      showToast('Deadline extension rejected.', 'success');
       loadAllData();
     } catch (e) {
       console.error(e);
+      showToast('Error rejecting deadline request.', 'error');
     }
   };
 
@@ -548,7 +585,7 @@ export default function Projects({ userRole, currentUserId }) {
   const displayedProjects = roleProjects
     .filter(p => {
       if (statusFilter === 'all') return true;
-      return (p.status || 'planning').toLowerCase() === statusFilter.toLowerCase();
+  return (p.status || 'planning').toLowerCase() === statusFilter.toLowerCase();
     })
     .sort((a, b) => {
       // Status priority order: active (1) -> planning (2) -> on_hold (3) -> completed (4)
@@ -572,6 +609,15 @@ export default function Projects({ userRole, currentUserId }) {
     return dateStr;
   };
 
+  const isEmployee = userRole !== 'admin' && userRole !== 'project_head';
+  const pendingMyTasks = isEmployee
+    ? tasks.filter(t => {
+        const assignedMatch = String(t.assigned_to || '') === String(currentUserId || '');
+        const status = (t.status || '').toLowerCase();
+        return assignedMatch && status !== 'completed' && status !== 'done';
+      })
+    : [];
+
   return (
     <>
       <div className="space-y-4 animate-fade-in pb-2">
@@ -587,7 +633,7 @@ export default function Projects({ userRole, currentUserId }) {
               { id: 'completed', label: 'Completed', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'completed').length },
             ].map((tab) => {
               const isSelected = statusFilter === tab.id;
-              return (
+  return (
                 <button
                   key={tab.id}
                   onClick={() => {
@@ -614,6 +660,19 @@ export default function Projects({ userRole, currentUserId }) {
               );
             })}
           </div>
+
+          {isEmployee && (
+            <button
+              type="button"
+              onClick={() => setIsMyTasksModalOpen(true)}
+              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer shadow-xs transition-all shrink-0 mb-2 sm:mb-0"
+            >
+              <span>View Tasks</span>
+              <span className="bg-white text-orange-700 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                {pendingMyTasks.length}
+              </span>
+            </button>
+          )}
 
           {(userRole === 'admin' || userRole === 'project_head') && (
             <button
@@ -975,7 +1034,7 @@ export default function Projects({ userRole, currentUserId }) {
                       .map((proj, idx) => {
                         const serialNum = (projectsCurrentPage - 1) * projectsItemsPerPage + idx + 1;
                         const priorityStr = (proj.priority || 'Medium').toLowerCase();
-                        return (
+  return (
                           <tr key={proj.id} className="hover:bg-slate-50 transition-colors text-slate-950 font-medium">
                             <td className="px-4 py-3.5 text-[13px] font-normal text-slate-900 border border-slate-300">{serialNum}</td>
                             <td className="px-4 py-3.5 text-[14px] font-normal text-slate-950 border border-slate-300">
@@ -1014,7 +1073,7 @@ export default function Projects({ userRole, currentUserId }) {
                                 >
                                   View Workspace
                                 </button>
-                                {(userRole === 'admin' || userRole === 'project_head') && (
+          {(userRole === 'admin' || userRole === 'project_head') && (
                                   <>
                                     <button
                                       onClick={() => handleEditProjectClick(proj)}
@@ -1217,7 +1276,7 @@ export default function Projects({ userRole, currentUserId }) {
                           </div>
                         </div>
 
-                        {(userRole === 'admin' || userRole === 'project_head') && (
+          {(userRole === 'admin' || userRole === 'project_head') && (
                           <button
                             onClick={() => {
                               setEditingTask(null);
@@ -1286,6 +1345,7 @@ export default function Projects({ userRole, currentUserId }) {
                             <tbody className="divide-y divide-slate-300">
                               {tasks
                                 .filter(t => t.project_id === selectedProject.id)
+                                .sort((a, b) => new Date(b.created_at || b.start_date || 0) - new Date(a.created_at || a.start_date || 0))
                                 .map((task, idx) => (
                                   <tr key={task.id} className="hover:bg-slate-50 transition-colors">
                                     <td className="px-4 py-3 text-sm font-normal text-slate-900 border border-slate-300">{idx + 1}</td>
@@ -1357,7 +1417,7 @@ export default function Projects({ userRole, currentUserId }) {
                                             View Reports
                                           </button>
                                         )}
-                                        {(userRole === 'admin' || userRole === 'project_head') && (
+          {(userRole === 'admin' || userRole === 'project_head') && (
                                           <>
                                             <button
                                               onClick={() => {
@@ -1535,7 +1595,7 @@ export default function Projects({ userRole, currentUserId }) {
                                 });
 
                                 if (projectReports.length === 0) {
-                                  return (
+  return (
                                     <tr>
                                       <td colSpan={8} className="text-center p-6 text-slate-705 font-normal text-[13px]">
                                         No progress reports submitted yet.
@@ -1551,15 +1611,17 @@ export default function Projects({ userRole, currentUserId }) {
                                     acc[key].push(rep);
                                     return acc;
                                   }, {})
-                                ).map(group =>
-                                  [...group].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-                                );
+                                )
+                                  .map(group =>
+                                    [...group].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                                  )
+                                  .sort((a, b) => new Date(b[0].created_at) - new Date(a[0].created_at));
 
                                 return groupedByTask.map((group, index) => {
                                   const rep = group[0];
                                   const developerName = rep.user?.full_name || teamMembers.find(m => m.id === rep.submitted_by)?.full_name || 'Developer';
                                   const taskTitle = rep.task?.title || tasks.find(t => t.id === rep.task_id)?.title || 'Task';
-                                  return (
+  return (
                                     <tr key={rep.task_id || rep.id} className="hover:bg-slate-50">
                                       <td className="px-4 py-3 font-normal text-slate-900 border-r border-slate-200">{index + 1}</td>
                                       <td className="px-4 py-3 font-normal text-slate-900 border-r border-slate-200">
@@ -2390,6 +2452,77 @@ export default function Projects({ userRole, currentUserId }) {
                   Permanently Delete Project
                 </button>
               </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* EMPLOYEE PENDING TASKS MODAL */}
+      {isMyTasksModalOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="w-full max-w-2xl bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="text-[17px] font-bold text-slate-950">My Pending Tasks</h3>
+                <p className="text-[12px] text-slate-600">
+                  {pendingMyTasks.length} incomplete task{pendingMyTasks.length === 1 ? '' : 's'} assigned to you
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMyTasksModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="max-h-[65vh] overflow-y-auto p-5 space-y-3">
+              {pendingMyTasks.length === 0 ? (
+                <div className="text-center py-10 text-slate-600 text-[13.5px] font-medium">
+                  All caught up! You have no pending tasks.
+                </div>
+              ) : (
+                pendingMyTasks.map((t) => {
+                  const proj = projects.find(p => String(p.id) === String(t.project_id));
+                  return (
+                    <div
+                      key={t.id}
+                      className="flex items-center justify-between gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[14px] font-semibold text-slate-950 truncate">{t.title}</div>
+                        <div className="flex items-center gap-3 mt-1 text-[12px] text-slate-600 flex-wrap">
+                          <span>Project: <strong className="text-slate-900">{proj?.name || 'Unknown Project'}</strong></span>
+                          <span>&bull;</span>
+                          <span className="capitalize">Status: <strong className="text-slate-900">{(t.status || 'todo').replace('_', ' ')}</strong></span>
+                          {t.end_date && (
+                            <>
+                              <span>&bull;</span>
+                              <span>Due: <strong className="text-slate-900">{formatDate(t.end_date)}</strong></span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (proj) {
+                            setIsMyTasksModalOpen(false);
+                            setSelectedProject(proj);
+                            setViewMode('detail');
+                          }
+                        }}
+                        disabled={!proj}
+                        className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-[12.5px] font-semibold cursor-pointer shrink-0 transition-colors"
+                      >
+                        View Task
+                      </button>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>,

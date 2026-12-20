@@ -26,7 +26,8 @@ import {
   ArrowUpRight,
   FolderKanban,
   CheckSquare,
-  FileCheck
+  FileCheck,
+  ArrowLeft
 } from './Iconify';
 import API_URL from '../config';
 import { useUI } from './UIProvider';
@@ -41,6 +42,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
   });
 
   const [notifications, setNotifications] = useState([]);
+  const [selectedNotif, setSelectedNotif] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
 
   // Profile Popup State
@@ -109,7 +111,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
       work_mode: mode,
       notes: notes,
       check_in: todayAttendance?.check_in || (slotKey === 'morning_in' || slotKey === 'afternoon_in' ? nowTime : null),
-      check_out: slotKey === 'afternoon_out' || slotKey === 'morning_out' ? nowTime : todayAttendance?.check_out || null,
+      check_out: slotKey === 'afternoon_out' ? nowTime : todayAttendance?.check_out || null,
       morning_in: todayAttendance?.morning_in || (slotKey === 'morning_in' ? nowTime : null),
       morning_out: todayAttendance?.morning_out || (slotKey === 'morning_out' ? nowTime : null),
       afternoon_in: todayAttendance?.afternoon_in || (slotKey === 'afternoon_in' ? nowTime : null),
@@ -219,7 +221,10 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
       const res = await fetch(`${API_URL}/notifications/${user.id}`);
       if (res.ok) {
         const data = await res.json();
-        setNotifications(data);
+        const sorted = Array.isArray(data)
+          ? [...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+          : [];
+        setNotifications(sorted);
       }
     } catch (e) {
       console.error('Error fetching notifications:', e);
@@ -452,34 +457,111 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
               <>
                 <div 
                   className="fixed inset-0 z-40 bg-transparent" 
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => {
+                    setIsOpen(false);
+                    setSelectedNotif(null);
+                  }}
                 />
                 <div className="absolute right-0 mt-2.5 w-84 sm:w-[410px] bg-slate-50 border border-slate-350 rounded-2xl shadow-2xl z-50 text-slate-950 flex flex-col font-sans overflow-hidden animate-fade-in">
                   {/* POPUP HEADER */}
                   <div className="px-4.5 py-3.5 bg-white border-b border-slate-300 flex items-center justify-between shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-orange-100/90 border border-orange-300 flex items-center justify-center text-orange-700 shadow-2xs">
-                        <Bell size={14} />
-                      </div>
-                      <span className="text-[13px] font-semibold text-slate-950 tracking-tight">Notifications</span>
-                      {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
-                          {unreadCount} new
-                        </span>
-                      )}
-                    </div>
-                    {unreadCount > 0 && (
-                      <button 
-                        onClick={handleMarkAllAsRead}
-                        className="text-[11px] font-semibold text-orange-700 hover:text-orange-900 cursor-pointer hover:underline transition-colors flex items-center gap-1"
+                    {selectedNotif ? (
+                      <button
+                        onClick={() => setSelectedNotif(null)}
+                        className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-800 hover:text-slate-950 cursor-pointer transition-colors"
                       >
-                        <Check size={12} />
-                        <span>Mark all read</span>
+                        <ArrowLeft size={15} />
+                        <span>Back to notifications</span>
                       </button>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-lg bg-orange-100/90 border border-orange-300 flex items-center justify-center text-orange-700 shadow-2xs">
+                            <Bell size={14} />
+                          </div>
+                          <span className="text-[13px] font-semibold text-slate-950 tracking-tight">Notifications</span>
+                          {unreadCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
+                              {unreadCount} new
+                            </span>
+                          )}
+                        </div>
+                        {unreadCount > 0 && (
+                          <button 
+                            onClick={handleMarkAllAsRead}
+                            className="text-[11px] font-semibold text-orange-700 hover:text-orange-900 cursor-pointer hover:underline transition-colors flex items-center gap-1"
+                          >
+                            <Check size={12} />
+                            <span>Mark all read</span>
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
 
-                  {/* NOTIFICATION CARDS LIST */}
+                  {/* NOTIFICATION BODY: DETAIL VIEW OR LIST */}
+                  {selectedNotif ? (
+                    (() => {
+                      const titleLower = (selectedNotif.title || '').toLowerCase();
+                      const isTask = titleLower.includes('task') || titleLower.includes('report') || titleLower.includes('work');
+                      const isProject = titleLower.includes('project');
+                      const isLeave = titleLower.includes('leave') || titleLower.includes('permission');
+
+                      let IconComp = Bell;
+                      let iconColor = 'bg-blue-100 text-blue-700 border-blue-300';
+                      let categoryLabel = 'General';
+                      if (isTask) {
+                        IconComp = CheckSquare;
+                        iconColor = 'bg-amber-100 text-amber-800 border-amber-300';
+                        categoryLabel = 'Task / Work';
+                      } else if (isProject) {
+                        IconComp = FolderKanban;
+                        iconColor = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                        categoryLabel = 'Project';
+                      } else if (isLeave) {
+                        IconComp = FileCheck;
+                        iconColor = 'bg-purple-100 text-purple-800 border-purple-300';
+                        categoryLabel = 'Leave / Permission';
+                      }
+
+                      return (
+                        <div className="p-4 bg-slate-100/80 max-h-[380px] overflow-y-auto">
+                          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3.5">
+                            <div className="flex items-start gap-3">
+                              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs ${iconColor}`}>
+                                <IconComp size={18} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-700">
+                                    {categoryLabel}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
+                                    Read
+                                  </span>
+                                </div>
+                                <h4 className="text-[13.5px] font-semibold text-slate-950 leading-snug">
+                                  {selectedNotif.title}
+                                </h4>
+                              </div>
+                            </div>
+
+                            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-[12px] text-slate-800 leading-relaxed whitespace-pre-wrap">
+                              {formatNotificationMessage(selectedNotif.message)}
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
+                              <span className="flex items-center gap-1.5 font-medium">
+                                <Clock size={12} />
+                                {selectedNotif.created_at ? new Date(selectedNotif.created_at).toLocaleString() : 'Just now'}
+                              </span>
+                              <span>{formatTimeAgo(selectedNotif.created_at)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
                   <div className="max-h-[380px] overflow-y-auto p-3 space-y-2.5 bg-slate-100/80">
                     {notifications.map((notif) => {
                       const titleLower = (notif.title || '').toLowerCase();
@@ -505,6 +587,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                           key={notif.id}
                           onClick={() => {
                             if (!notif.is_read) handleMarkAsRead(notif.id);
+                            setSelectedNotif({ ...notif, is_read: true });
                           }}
                           className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer text-left flex items-start gap-3 relative ${
                             notif.is_read 
@@ -527,7 +610,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                                 {formatTimeAgo(notif.created_at)}
                               </span>
                             </div>
-                            <p className="text-[11.5px] text-slate-800 font-normal mt-1 leading-relaxed">
+                            <p className="text-[11.5px] text-slate-800 font-normal mt-1 leading-relaxed line-clamp-2">
                               {formatNotificationMessage(notif.message)}
                             </p>
                           </div>
@@ -549,6 +632,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               </>
             )}
@@ -1227,20 +1311,20 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       <div>
                         <span className="text-[11.5px] font-medium text-slate-800 block">Afternoon Out (Day End)</span>
                         <span className="text-[14px] font-semibold text-slate-950">
-                          {todayAttendance?.afternoon_out || todayAttendance?.check_out || '--'}
+                          {todayAttendance?.afternoon_out || '--'}
                         </span>
                       </div>
                       <button
                         type="button"
-                        disabled={attLoading || !!(todayAttendance?.afternoon_out || todayAttendance?.check_out)}
+                        disabled={attLoading || !!todayAttendance?.afternoon_out}
                         onClick={() => handlePunchSlot('afternoon_out')}
                         className={`px-3.5 py-1.5 rounded-xl text-[12px] font-medium transition-all cursor-pointer border ${
-                          todayAttendance?.afternoon_out || todayAttendance?.check_out
+                          todayAttendance?.afternoon_out
                             ? 'bg-slate-100 text-slate-700 border-slate-300 cursor-not-allowed'
                             : 'bg-white hover:bg-orange-50 text-orange-950 border-slate-350 hover:border-orange-400 shadow-2xs'
                         }`}
                       >
-                        {todayAttendance?.afternoon_out || todayAttendance?.check_out ? 'Day Closed' : 'Stamp Out'}
+                        {todayAttendance?.afternoon_out ? 'Day Closed' : 'Stamp Out'}
                       </button>
                     </div>
                   </div>

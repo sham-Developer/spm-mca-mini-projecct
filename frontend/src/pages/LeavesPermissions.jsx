@@ -340,7 +340,9 @@ export default function LeavesPermissions({ user }) {
                 <tr className="bg-[#3715ca] text-white">
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Category</th>
-                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[210px] whitespace-nowrap">Duration</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">From Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">To Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-24 whitespace-nowrap">Days</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[200px]">Reason & Purpose</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
@@ -361,9 +363,14 @@ export default function LeavesPermissions({ user }) {
                         {item.leave_type?.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-sm text-slate-950 font-normal whitespace-nowrap">
-                      <div>{formatDateToDMY(item.start_date)} to {formatDateToDMY(item.end_date)}</div>
-                      <span className="text-[11px] font-medium text-slate-900">({item.days} day{item.days > 1 ? 's' : ''})</span>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                      {formatDateToDMY(item.start_date)}
+                    </td>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                      {formatDateToDMY(item.end_date)}
+                    </td>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-medium text-center whitespace-nowrap">
+                      {item.days} day{item.days > 1 ? 's' : ''}
                     </td>
                     <td className="px-4 py-3 border border-slate-300 text-[13px] font-normal text-slate-950">
                       {item.reason}
@@ -391,19 +398,22 @@ export default function LeavesPermissions({ user }) {
                         <span className="text-amber-800 text-[11px] font-semibold italic">Pending review</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950">
+                    <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950 max-w-[220px]">
                       {item.remarks ? (
-                        <div className={`p-2 rounded-lg border text-[12px] leading-tight ${
-                          item.status === 'approved'
-                            ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
-                            : item.status === 'rejected'
-                            ? 'bg-red-50/70 border-red-300 text-red-950'
-                            : 'bg-slate-50 border-slate-300 text-slate-950'
-                        }`}>
+                        <div
+                          className={`p-2 rounded-lg border text-[12px] leading-tight cursor-default ${
+                            item.status === 'approved'
+                              ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
+                              : item.status === 'rejected'
+                              ? 'bg-red-50/70 border-red-300 text-red-950'
+                              : 'bg-slate-50 border-slate-300 text-slate-950'
+                          }`}
+                          title={item.remarks}
+                        >
                           <span className="font-semibold text-[10.5px] block uppercase tracking-wider mb-0.5 opacity-90">
                             {item.status === 'approved' ? 'Approval Note:' : item.status === 'rejected' ? 'Rejection Reason:' : 'Remark:'}
                           </span>
-                          "{item.remarks}"
+                          <span className="block truncate">{item.remarks}</span>
                         </div>
                       ) : (
                         <span className="text-slate-700 italic text-[11.5px]">No remarks provided</span>
@@ -416,7 +426,7 @@ export default function LeavesPermissions({ user }) {
                 ))}
                 {displayedMyLeaves.length === 0 && (
                   <tr>
-                    <td colSpan="8" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
+                    <td colSpan="10" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
                       No applications recorded under current filter.
                     </td>
                   </tr>
@@ -476,7 +486,9 @@ export default function LeavesPermissions({ user }) {
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[180px]">Team Member</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-32">Type</th>
-                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[210px] whitespace-nowrap">Duration</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">From Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">To Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-24 whitespace-nowrap">Days</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[200px]">Reason</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
@@ -504,9 +516,14 @@ export default function LeavesPermissions({ user }) {
                         {item.leave_type?.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-sm text-slate-950 font-normal whitespace-nowrap">
-                      <div>{formatDateToDMY(item.start_date)} to {formatDateToDMY(item.end_date)}</div>
-                      <span className="text-[11px] font-medium text-slate-900">({item.days} day{item.days > 1 ? 's' : ''})</span>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                      {formatDateToDMY(item.start_date)}
+                    </td>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                      {formatDateToDMY(item.end_date)}
+                    </td>
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-medium text-center whitespace-nowrap">
+                      {item.days} day{item.days > 1 ? 's' : ''}
                     </td>
                     <td className="px-4 py-3 border border-slate-300 text-[13px] font-normal text-slate-950">
                       {item.reason}

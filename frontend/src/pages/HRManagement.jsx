@@ -1254,7 +1254,9 @@ export default function HRManagement({ user }) {
                     <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[180px]">Employee</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-28">Type</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-44">Duration</th>
+                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">From Date</th>
+                    <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[120px] whitespace-nowrap">To Date</th>
+                    <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-24 whitespace-nowrap">Days</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[200px]">Reason</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-28">Status</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[150px]">Reviewed By</th>
@@ -1277,9 +1279,14 @@ export default function HRManagement({ user }) {
                           {leave.leave_type?.replace('_', ' ')}
                         </span>
                       </td>
-                      <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal">
-                        <div>{formatDateToDMY(leave.start_date)} to {formatDateToDMY(leave.end_date)}</div>
-                        <span className="text-[11px] font-medium text-slate-900">({leave.days} day{leave.days > 1 ? 's' : ''})</span>
+                      <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                        {formatDateToDMY(leave.start_date)}
+                      </td>
+                      <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-normal whitespace-nowrap">
+                        {formatDateToDMY(leave.end_date)}
+                      </td>
+                      <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-950 font-medium text-center whitespace-nowrap">
+                        {leave.days} day{leave.days > 1 ? 's' : ''}
                       </td>
                       <td className="px-4 py-3 border border-slate-300 text-[13px] font-normal text-slate-950">
                         {leave.reason}
@@ -1307,11 +1314,14 @@ export default function HRManagement({ user }) {
                           <span className="text-amber-800 text-[11px] font-semibold italic">Awaiting Review</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950">
+                      <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950 max-w-[220px]">
                         {leave.remarks ? (
-                          <div className="p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-950 text-[12px] leading-tight">
+                          <div
+                            className="p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-950 text-[12px] leading-tight cursor-default"
+                            title={leave.remarks}
+                          >
                             <span className="font-semibold text-slate-900 text-[10.5px] block uppercase tracking-wider mb-0.5">Reviewer Note:</span>
-                            {leave.remarks}
+                            <span className="block truncate">{leave.remarks}</span>
                           </div>
                         ) : (
                           <span className="text-slate-700 italic text-[11.5px]">No remarks added</span>
@@ -1347,7 +1357,7 @@ export default function HRManagement({ user }) {
                   ))}
                   {leaveRecords.length === 0 && (
                     <tr>
-                      <td colSpan="9" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
+                      <td colSpan="11" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
                         No leave applications on record.
                       </td>
                     </tr>
@@ -1361,8 +1371,72 @@ export default function HRManagement({ user }) {
 
       {/* 4. EMPLOYEE REPORTS TAB */}
       {activeTab === 'timesheets' && (() => {
+        const parseTimeToMinutes = (t) => {
+          if (!t || t === '--') return null;
+          const match = String(t).trim().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+          if (!match) return null;
+          let h = parseInt(match[1], 10);
+          const m = parseInt(match[2], 10);
+          const meridiem = match[3] ? match[3].toLowerCase() : null;
+          if (meridiem === 'pm' && h < 12) h += 12;
+          if (meridiem === 'am' && h === 12) h = 0;
+          return h * 60 + m;
+        };
+
+        const calcAttendanceHours = (a) => {
+          if (!a) return 0;
+          let totalMins = 0;
+          const mIn = parseTimeToMinutes(a.morning_in || a.check_in);
+          const mOut = parseTimeToMinutes(a.morning_out);
+          if (mIn !== null && mOut !== null && mOut > mIn) totalMins += mOut - mIn;
+          const aIn = parseTimeToMinutes(a.afternoon_in);
+          const aOut = parseTimeToMinutes(a.afternoon_out);
+          if (aIn !== null && aOut !== null && aOut > aIn) totalMins += aOut - aIn;
+          return Number((totalMins / 60).toFixed(2));
+        };
+
+        // Build a set of (userId, date) keys that already have a task report
+        const reportKeys = new Set(
+          employeeReports.map(rep => {
+            const rUserId = String(rep.submitted_by || rep.user?.id || '');
+            const rDateStr = rep.created_at ? rep.created_at.split('T')[0] : '';
+            return `${rUserId}__${rDateStr}`;
+          })
+        );
+
+        // Add attendance-only entries where no task report was submitted
+        const attendanceOnlyRows = attendanceRecords
+          .filter(a => {
+            const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
+            const aDateStr = a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date) : '';
+            return aUserId && aDateStr && !reportKeys.has(`${aUserId}__${aDateStr}`);
+          })
+          .map(a => {
+            const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
+            const aDateStr = a.date ? (a.date.includes('T') ? a.date.split('T')[0] : a.date) : '';
+            const emp = employees.find(e => String(e.id || e._id) === aUserId);
+            return {
+              id: `att-${a.id || a._id || `${aUserId}-${aDateStr}`}`,
+              isAttendanceOnly: true,
+              created_at: aDateStr ? `${aDateStr}T00:00:00.000Z` : '',
+              submitted_by: aUserId,
+              hours_spent: a.hours_worked || a.total_hours || calcAttendanceHours(a),
+              progress: null,
+              content: '',
+              task: null,
+              user: emp || a.user || null,
+              _attendance: a
+            };
+          });
+
+        const combinedReports = [...employeeReports, ...attendanceOnlyRows].sort((a, b) => {
+          const dA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const dB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return dB - dA;
+        });
+
         // Filter daily reports by search, date, and user
-        const filteredReports = employeeReports.filter(rep => {
+        const filteredReports = combinedReports.filter(rep => {
           const empName = rep.user?.full_name?.toLowerCase() || '';
           const taskName = rep.task?.title?.toLowerCase() || '';
           const projName = rep.task?.project?.name?.toLowerCase() || '';
@@ -1420,7 +1494,7 @@ export default function HRManagement({ user }) {
                       ];
                       const rows = filteredReports.map((r, idx) => {
                         const repDateStr = r.created_at ? r.created_at.split('T')[0] : '';
-                        const att = attendanceRecords.find(a => {
+                        const att = r._attendance || attendanceRecords.find(a => {
                           const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
                           const rUserId = String(r.submitted_by || r.user?.id || '');
                           if (aUserId !== rUserId) return false;
@@ -1430,7 +1504,7 @@ export default function HRManagement({ user }) {
                         const mIn = att?.morning_in || att?.check_in || '--';
                         const mOut = att?.morning_out || '--';
                         const aIn = att?.afternoon_in || '--';
-                        const aOut = att?.afternoon_out || att?.check_out || '--';
+                        const aOut = att?.afternoon_out || '--';
 
                         return {
                           sno: idx + 1,
@@ -1440,10 +1514,10 @@ export default function HRManagement({ user }) {
                           morning_io: `In: ${mIn} | Out: ${mOut}`,
                           afternoon_io: `In: ${aIn} | Out: ${aOut}`,
                           hours: `${r.hours_spent || 0} hrs`,
-                          project: r.task?.project?.name || 'General Project',
-                          task: r.task?.title || 'Ad-hoc Assignment',
-                          report: r.content || '',
-                          progress: `${r.progress || 0}%`
+                          project: r.isAttendanceOnly ? '-' : (r.task?.project?.name || 'General Project'),
+                          task: r.isAttendanceOnly ? '-' : (r.task?.title || 'Ad-hoc Assignment'),
+                          report: r.isAttendanceOnly ? '-' : (r.content || ''),
+                          progress: r.isAttendanceOnly ? '-' : `${r.progress || 0}%`
                         };
                       });
                       exportToCSV({
@@ -1547,9 +1621,10 @@ export default function HRManagement({ user }) {
                         <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 w-32">Date</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[190px]">Employee Name</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[170px]">Role / Dept</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[165px]">Morning (In / Out)</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[165px]">Afternoon (In / Out)</th>
-                        <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-32">Total Hrs Worked</th>
+                        <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 min-w-[115px] whitespace-nowrap">Total Hrs Worked</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[170px]">Project Name</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[200px]">Task Name</th>
                         <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[260px]">Report Put</th>
@@ -1558,7 +1633,7 @@ export default function HRManagement({ user }) {
                     <tbody>
                       {currentReports.map((report, idx) => {
                         const repDateStr = report.created_at ? report.created_at.split('T')[0] : '';
-                        const att = attendanceRecords.find(a => {
+                        const att = report._attendance || attendanceRecords.find(a => {
                           const aUserId = String(a.user_id || a.user?._id || a.user?.id || '');
                           const rUserId = String(report.submitted_by || report.user?.id || '');
                           if (aUserId !== rUserId) return false;
@@ -1568,7 +1643,7 @@ export default function HRManagement({ user }) {
                         const mIn = att?.morning_in || att?.check_in || '--';
                         const mOut = att?.morning_out || '--';
                         const aIn = att?.afternoon_in || '--';
-                        const aOut = att?.afternoon_out || att?.check_out || '--';
+                        const aOut = att?.afternoon_out || '--';
 
                         return (
                         <tr key={report.id} className="hover:bg-slate-50/80 transition-colors">
@@ -1587,11 +1662,11 @@ export default function HRManagement({ user }) {
                                 <span className="block text-[13.5px] font-semibold text-slate-950">
                                   {report.user?.full_name || 'Employee Member'}
                                 </span>
-                                <span className="block text-[11px] font-normal text-slate-600">
-                                  {report.user?.department || 'Staff'} &bull; <span className="capitalize">{report.user?.role?.replace('_', ' ') || 'Member'}</span>
-                                </span>
                               </div>
                             </div>
+                          </td>
+                          <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-medium text-slate-700 whitespace-nowrap">
+                            {report.user?.department || 'Staff'} &bull; <span className="capitalize">{report.user?.role?.replace('_', ' ') || 'Member'}</span>
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-[12px]">
                             <div className="flex items-center gap-1 font-semibold text-slate-950">
@@ -1609,52 +1684,61 @@ export default function HRManagement({ user }) {
                               <span className="text-rose-700 font-semibold">Out:</span> {aOut}
                             </div>
                           </td>
-                          <td className="px-4 py-3 border border-slate-300 text-center">
-                            <span className="inline-block px-3 py-1 bg-amber-50 border border-amber-300 text-amber-950 rounded-full text-[12.5px] font-semibold">
+                          <td className="px-4 py-3 border border-slate-300 text-center whitespace-nowrap">
+                            <span className="text-[13px] font-semibold text-slate-950">
                               {report.hours_spent || 0} hrs
                             </span>
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-[13px] font-medium text-slate-950">
-                            {report.task?.project?.name ? (
-                              <div className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
-                                <span className="font-semibold text-indigo-950">{report.task.project.name}</span>
-                              </div>
+                            {report.isAttendanceOnly ? (
+                              <span className="text-slate-500 font-semibold">-</span>
+                            ) : report.task?.project?.name ? (
+                              <span className="font-semibold text-indigo-950">{report.task.project.name}</span>
                             ) : (
                               <span className="text-slate-600 italic text-[12px]">General / Internal Workspace</span>
                             )}
                           </td>
                           <td className="px-4 py-3 border border-slate-300">
-                            <span className="block text-[13px] font-semibold text-slate-950">
-                              {report.task?.title || 'Assignment Task'}
-                            </span>
-                            {report.progress !== undefined && report.progress !== null && (
-                              <div className="flex items-center gap-2 mt-1">
-                                <div className="w-20 bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                                  <div
-                                    className="bg-emerald-600 h-full rounded-full"
-                                    style={{ width: `${Math.min(100, Math.max(0, report.progress))}%` }}
-                                  />
-                                </div>
-                                <span className="text-[10.5px] text-slate-700 font-semibold">{report.progress}%</span>
-                              </div>
+                            {report.isAttendanceOnly ? (
+                              <span className="text-slate-500 font-semibold">-</span>
+                            ) : (
+                              <>
+                                <span className="block text-[13px] font-semibold text-slate-950">
+                                  {report.task?.title || 'Assignment Task'}
+                                </span>
+                                {report.progress !== undefined && report.progress !== null && (
+                                  <div className="flex items-center gap-2 mt-1">
+                                    <div className="w-20 bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                      <div
+                                        className="bg-emerald-600 h-full rounded-full"
+                                        style={{ width: `${Math.min(100, Math.max(0, report.progress))}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-[10.5px] text-slate-700 font-semibold">{report.progress}%</span>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950">
-                            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl leading-relaxed">
-                              {report.content ? (
-                                <p className="whitespace-pre-line text-slate-900">{report.content}</p>
-                              ) : (
-                                <span className="text-slate-500 italic text-[11.5px]">No written report description recorded</span>
-                              )}
-                            </div>
+                            {report.isAttendanceOnly ? (
+                              <span className="text-slate-500 font-semibold">-</span>
+                            ) : (
+                              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl leading-relaxed">
+                                {report.content ? (
+                                  <p className="whitespace-pre-line text-slate-900">{report.content}</p>
+                                ) : (
+                                  <span className="text-slate-500 italic text-[11.5px]">No written report description recorded</span>
+                                )}
+                              </div>
+                            )}
                           </td>
                         </tr>
                         );
                       })}
                       {filteredReports.length === 0 && (
                         <tr>
-                          <td colSpan="9" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
+                          <td colSpan="11" className="border border-slate-300 p-8 text-center text-slate-900 italic text-[13px] font-medium">
                             No employee daily reports recorded under the current criteria.
                           </td>
                         </tr>
