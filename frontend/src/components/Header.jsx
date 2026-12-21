@@ -425,25 +425,27 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4">
+          <div className="hidden md:flex items-center gap-1.5 text-slate-600 text-[13px] font-medium pr-1">
+            <Calendar size={14} className="stroke-[2] text-slate-500" />
+            <span>{today}</span>
+          </div>
+
           {/* ATTENDANCE MODAL TRIGGER BUTTON */}
           <button
             onClick={() => setIsAttModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-[#555555] hover:border-[#333333] text-slate-950 rounded-lg text-[12.5px] font-semibold transition-all shadow-xs cursor-pointer"
+            style={{ border: '1px solid #cbd5e1' }}
+            className="flex items-center gap-2 px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-950 rounded-full text-[12.5px] font-semibold transition-all shadow-[0_3px_12px_rgba(15,23,42,0.2)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.28)] cursor-pointer"
             title="Open Attendance Tracker & In/Out Marker"
           >
             <Clock size={15} className="text-orange-700 stroke-[2.6]" />
             <span className="hidden sm:inline">Attendance</span>
           </button>
 
-          <div className="hidden md:flex items-center gap-2 text-slate-950 text-[13px] bg-slate-100 px-3 py-1.5 rounded-lg border border-[#555555] font-medium">
-            <Calendar size={14} className="stroke-[2.2] text-slate-800" />
-            <span>{today}</span>
-          </div>
-
           <div className="relative">
             <button 
               onClick={() => setIsOpen(!isOpen)}
-              className="relative w-9 h-9 flex items-center justify-center text-slate-950 hover:text-black bg-slate-100 rounded-lg border border-[#555555] hover:bg-slate-200 transition-colors cursor-pointer"
+              style={{ border: '1px solid #cbd5e1' }}
+              className="relative w-9 h-9 flex items-center justify-center text-slate-950 hover:text-black bg-white rounded-full border border-slate-300 shadow-[0_3px_12px_rgba(15,23,42,0.2)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.28)] transition-all cursor-pointer"
             >
               <Bell size={18} className="stroke-[2.2]" />
               {unreadCount > 0 && (
@@ -462,36 +464,38 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                     setSelectedNotif(null);
                   }}
                 />
-                <div className="absolute right-0 mt-2.5 w-84 sm:w-[410px] bg-slate-50 border border-slate-350 rounded-2xl shadow-2xl z-50 text-slate-950 flex flex-col font-sans overflow-hidden animate-fade-in">
+                <div className="absolute right-0 mt-2.5 w-84 sm:w-[400px] bg-white border border-slate-200/80 rounded-2xl shadow-[0_16px_48px_-12px_rgba(15,23,42,0.18)] z-50 text-slate-900 flex flex-col font-sans overflow-hidden animate-fade-in">
                   {/* POPUP HEADER */}
-                  <div className="px-4.5 py-3.5 bg-white border-b border-slate-300 flex items-center justify-between shadow-2xs">
+                  <div className="px-4 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between">
                     {selectedNotif ? (
                       <button
                         onClick={() => setSelectedNotif(null)}
-                        className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-800 hover:text-slate-950 cursor-pointer transition-colors"
+                        className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
                       >
                         <ArrowLeft size={15} />
                         <span>Back to notifications</span>
                       </button>
                     ) : (
                       <>
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-lg bg-orange-100/90 border border-orange-300 flex items-center justify-center text-orange-700 shadow-2xs">
-                            <Bell size={14} />
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600">
+                            <Bell size={15} className="stroke-[2.2]" />
                           </div>
-                          <span className="text-[13px] font-semibold text-slate-950 tracking-tight">Notifications</span>
-                          {unreadCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
-                              {unreadCount} new
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <span className="text-[14px] font-semibold text-slate-900 tracking-tight">Notifications</span>
+                            {unreadCount > 0 && (
+                              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-orange-100/80 text-orange-700">
+                                {unreadCount} new
+                              </span>
+                            )}
+                          </div>
                         </div>
                         {unreadCount > 0 && (
                           <button 
                             onClick={handleMarkAllAsRead}
-                            className="text-[11px] font-semibold text-orange-700 hover:text-orange-900 cursor-pointer hover:underline transition-colors flex items-center gap-1"
+                            className="text-[11.5px] font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-50 px-2.5 py-1 rounded-lg cursor-pointer transition-colors flex items-center gap-1"
                           >
-                            <Check size={12} />
+                            <Check size={13} />
                             <span>Mark all read</span>
                           </button>
                         )}
@@ -508,61 +512,59 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       const isLeave = titleLower.includes('leave') || titleLower.includes('permission');
 
                       let IconComp = Bell;
-                      let iconColor = 'bg-blue-100 text-blue-700 border-blue-300';
+                      let iconColor = 'bg-blue-50 text-blue-600';
                       let categoryLabel = 'General';
                       if (isTask) {
                         IconComp = CheckSquare;
-                        iconColor = 'bg-amber-100 text-amber-800 border-amber-300';
+                        iconColor = 'bg-amber-50 text-amber-600';
                         categoryLabel = 'Task / Work';
                       } else if (isProject) {
                         IconComp = FolderKanban;
-                        iconColor = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                        iconColor = 'bg-emerald-50 text-emerald-600';
                         categoryLabel = 'Project';
                       } else if (isLeave) {
                         IconComp = FileCheck;
-                        iconColor = 'bg-purple-100 text-purple-800 border-purple-300';
+                        iconColor = 'bg-purple-50 text-purple-600';
                         categoryLabel = 'Leave / Permission';
                       }
 
                       return (
-                        <div className="p-4 bg-slate-100/80 max-h-[380px] overflow-y-auto">
-                          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3.5">
-                            <div className="flex items-start gap-3">
-                              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs ${iconColor}`}>
-                                <IconComp size={18} />
+                        <div className="p-4 bg-white max-h-[380px] overflow-y-auto space-y-4">
+                          <div className="flex items-start gap-3">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconColor}`}>
+                              <IconComp size={18} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10.5px] font-medium text-slate-600">
+                                  {categoryLabel}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-[10.5px] font-medium text-emerald-700">
+                                  Read
+                                </span>
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-700">
-                                    {categoryLabel}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
-                                    Read
-                                  </span>
-                                </div>
-                                <h4 className="text-[13.5px] font-semibold text-slate-950 leading-snug">
-                                  {selectedNotif.title}
-                                </h4>
-                              </div>
+                              <h4 className="text-[14px] font-semibold text-slate-900 leading-snug">
+                                {selectedNotif.title}
+                              </h4>
                             </div>
+                          </div>
 
-                            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-[12px] text-slate-800 leading-relaxed whitespace-pre-wrap">
-                              {formatNotificationMessage(selectedNotif.message)}
-                            </div>
+                          <div className="p-3.5 rounded-xl bg-slate-50 text-[12.5px] text-slate-700 leading-relaxed whitespace-pre-wrap">
+                            {formatNotificationMessage(selectedNotif.message)}
+                          </div>
 
-                            <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-                              <span className="flex items-center gap-1.5 font-medium">
-                                <Clock size={12} />
-                                {selectedNotif.created_at ? new Date(selectedNotif.created_at).toLocaleString() : 'Just now'}
-                              </span>
-                              <span>{formatTimeAgo(selectedNotif.created_at)}</span>
-                            </div>
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                            <span className="flex items-center gap-1.5 font-medium">
+                              <Clock size={12} />
+                              {selectedNotif.created_at ? new Date(selectedNotif.created_at).toLocaleString() : 'Just now'}
+                            </span>
+                            <span>{formatTimeAgo(selectedNotif.created_at)}</span>
                           </div>
                         </div>
                       );
                     })()
                   ) : (
-                  <div className="max-h-[380px] overflow-y-auto p-3 space-y-2.5 bg-slate-100/80">
+                  <div className="max-h-[400px] overflow-y-auto p-2.5 space-y-2 bg-slate-100/90">
                     {notifications.map((notif) => {
                       const titleLower = (notif.title || '').toLowerCase();
                       const isTask = titleLower.includes('task') || titleLower.includes('report') || titleLower.includes('work');
@@ -570,16 +572,16 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       const isLeave = titleLower.includes('leave') || titleLower.includes('permission');
 
                       let IconComp = Bell;
-                      let iconColor = 'bg-blue-100 text-blue-700 border-blue-300';
+                      let iconColor = 'bg-blue-50 text-blue-600';
                       if (isTask) {
                         IconComp = CheckSquare;
-                        iconColor = 'bg-amber-100 text-amber-800 border-amber-300';
+                        iconColor = 'bg-amber-50 text-amber-600';
                       } else if (isProject) {
                         IconComp = FolderKanban;
-                        iconColor = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                        iconColor = 'bg-emerald-50 text-emerald-600';
                       } else if (isLeave) {
                         IconComp = FileCheck;
-                        iconColor = 'bg-purple-100 text-purple-800 border-purple-300';
+                        iconColor = 'bg-purple-50 text-purple-600';
                       }
 
                       return (
@@ -589,46 +591,46 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                             if (!notif.is_read) handleMarkAsRead(notif.id);
                             setSelectedNotif({ ...notif, is_read: true });
                           }}
-                          className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer text-left flex items-start gap-3 relative ${
+                          className={`p-3 rounded-xl border transition-all duration-150 cursor-pointer text-left flex items-start gap-3 shadow-xs ${
                             notif.is_read 
-                              ? 'bg-white/90 border-slate-300 hover:border-slate-400 hover:bg-white shadow-2xs' 
-                              : 'bg-white border-orange-350 shadow-sm ring-2 ring-orange-500/10 hover:border-orange-500'
+                              ? 'bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-sm' 
+                              : 'bg-white border-orange-200 hover:border-orange-300 hover:shadow-sm border-l-[3px] border-l-orange-500'
                           }`}
                         >
                           {/* Left Notification Type Icon */}
-                          <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 shadow-2xs ${iconColor}`}>
+                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${iconColor}`}>
                             <IconComp size={16} />
                           </div>
 
                           {/* Content */}
-                          <div className="flex-1 min-w-0 pr-1">
-                            <div className="flex justify-between items-start gap-2">
-                              <h5 className={`text-[12.5px] leading-snug line-clamp-1 ${notif.is_read ? 'font-medium text-slate-900' : 'font-semibold text-slate-950'}`}>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-baseline gap-2">
+                              <h5 className={`text-[13px] leading-snug line-clamp-1 ${notif.is_read ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'}`}>
                                 {notif.title}
                               </h5>
-                              <span className="text-[10px] text-slate-800 font-medium whitespace-nowrap shrink-0">
+                              <span className="text-[10.5px] text-slate-400 font-medium whitespace-nowrap shrink-0">
                                 {formatTimeAgo(notif.created_at)}
                               </span>
                             </div>
-                            <p className="text-[11.5px] text-slate-800 font-normal mt-1 leading-relaxed line-clamp-2">
+                            <p className={`text-[12px] mt-0.5 leading-relaxed line-clamp-2 ${notif.is_read ? 'text-slate-500' : 'text-slate-600'}`}>
                               {formatNotificationMessage(notif.message)}
                             </p>
                           </div>
 
                           {/* Unread Indicator Dot */}
                           {!notif.is_read && (
-                            <span className="w-2 h-2 rounded-full bg-orange-600 shrink-0 self-center"></span>
+                            <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0 mt-2"></span>
                           )}
                         </div>
                       );
                     })}
 
                     {notifications.length === 0 && (
-                      <div className="py-8 px-4 text-center">
-                        <div className="w-10 h-10 rounded-full bg-slate-200/80 border border-slate-300 flex items-center justify-center text-slate-600 mx-auto mb-2">
-                          <CheckCircle2 size={18} />
+                      <div className="py-10 px-4 text-center bg-white rounded-xl border border-slate-200/80">
+                        <div className="w-11 h-11 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mx-auto mb-2.5">
+                          <CheckCircle2 size={20} />
                         </div>
-                        <p className="text-slate-800 font-medium text-[12px]">All caught up! No notifications.</p>
+                        <p className="text-slate-600 font-medium text-[12.5px]">All caught up! No notifications.</p>
                       </div>
                     )}
                   </div>
@@ -734,7 +736,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                         setIsProfileDropdownOpen(false);
                         onLogout?.();
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-red-100 text-slate-900 hover:text-red-950 border-2 border-slate-350 hover:border-red-400 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-red-100 text-slate-900 hover:text-red-950 border-2 border-slate-200/80 hover:border-red-400 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <LogOut size={14} className="stroke-[2.2]" />
                       <span>Sign Out</span>
@@ -810,7 +812,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
             <div className="px-6 py-5 overflow-y-auto max-h-[62vh] space-y-4 bg-slate-100/90">
               {isEditingProfile ? (
                 /* INLINE EDIT FORM */
-                <form onSubmit={handleSaveProfile} className="space-y-3.5 bg-white border border-slate-350 rounded-xl p-4.5 shadow-sm">
+                <form onSubmit={handleSaveProfile} className="space-y-3.5 bg-white border border-slate-200/80 rounded-xl p-4.5 shadow-sm">
                   <div className="border-b border-slate-200 pb-2">
                     <h4 className="text-[14px] font-semibold text-slate-950">Edit Profile Details</h4>
                     <p className="text-[11.5px] font-normal text-slate-900">Update your name, contact phone, or credentials</p>
@@ -823,7 +825,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       required
                       value={editFullName}
                       onChange={(e) => setEditFullName(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-350 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
                     />
                   </div>
 
@@ -834,7 +836,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       placeholder="e.g. +91 9876543210"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-350 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
                     />
                   </div>
 
@@ -845,7 +847,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       placeholder="Enter street, city, postal code"
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-350 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
                     />
                   </div>
 
@@ -856,7 +858,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       placeholder="Leave blank to keep current password"
                       value={editPassword}
                       onChange={(e) => setEditPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-350 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-slate-950 text-[13px] font-normal focus:bg-white focus:outline-none focus:border-orange-500 shadow-2xs"
                     />
                   </div>
 
@@ -864,7 +866,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                     <button
                       type="button"
                       onClick={() => setIsEditingProfile(false)}
-                      className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12px] font-medium border border-slate-350 shadow-2xs cursor-pointer"
+                      className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[12px] font-medium border border-slate-200/80 shadow-2xs cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -882,7 +884,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                 /* PROFILE INFORMATION CARDS */
                 <>
                   {/* WORK & ORGANIZATION DETAILS */}
-                  <div className="bg-white border border-slate-350 rounded-xl p-4.5 shadow-sm space-y-3.5">
+                  <div className="bg-white border border-slate-300 rounded-xl p-4.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] space-y-3.5">
                     <span className="text-[12px] font-medium text-slate-950 uppercase tracking-wider block">
                       Work & Position
                     </span>
@@ -930,7 +932,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                   </div>
 
                   {/* CONTACT DETAILS */}
-                  <div className="bg-white border border-slate-350 rounded-xl p-4.5 shadow-sm space-y-3.5">
+                  <div className="bg-white border border-slate-300 rounded-xl p-4.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] space-y-3.5">
                     <span className="text-[12px] font-medium text-slate-950 uppercase tracking-wider block">
                       Contact Information
                     </span>
@@ -992,7 +994,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                   </div>
 
                   {/* PERSONAL & RECORD DETAILS */}
-                  <div className="bg-white border border-slate-350 rounded-xl p-4.5 shadow-sm space-y-3.5">
+                  <div className="bg-white border border-slate-300 rounded-xl p-4.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] space-y-3.5">
                     <span className="text-[12px] font-medium text-slate-950 uppercase tracking-wider block">
                       Personal & Documents
                     </span>
@@ -1044,7 +1046,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                   <button
                     type="button"
                     onClick={() => setIsEditingProfile(true)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-950 border border-slate-350 hover:border-slate-400 rounded-xl text-[12px] font-medium shadow-xs transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-950 border border-slate-200/80 hover:border-slate-400 rounded-xl text-[12px] font-medium shadow-xs transition-colors cursor-pointer"
                   >
                     <Edit3 size={13} />
                     <span>Edit Profile</span>
@@ -1103,7 +1105,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
             {/* SCROLLABLE MODAL BODY */}
             <div className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto bg-slate-100">
               {/* TODAY'S ATTENDANCE STATUS OVERVIEW */}
-              <div className="bg-white border border-slate-350 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+              <div className="bg-white border border-slate-300 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)]">
                 <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-orange-600"></span>
@@ -1149,7 +1151,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
               </div>
 
               {/* WORK MODE AND NOTES PREFERENCES (CONFIGURED BEFORE PUNCHING) */}
-              <div className="bg-white border border-slate-350 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="bg-white border border-slate-300 rounded-2xl p-4 sm:p-5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-[12px] font-semibold text-slate-950 uppercase tracking-wider">
                     Work Mode & Session Notes
@@ -1170,7 +1172,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                         setAttWorkMode(val);
                         handleUpdatePreferences(val, attNotes);
                       }}
-                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-350 rounded-xl px-3.5 py-2 text-[13px] font-medium text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all cursor-pointer shadow-2xs"
+                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 text-[13px] font-medium text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all cursor-pointer shadow-2xs"
                     >
                       <option value="office">In Office (On-site)</option>
                       <option value="remote">Remote / Work from Home</option>
@@ -1188,7 +1190,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                       value={attNotes}
                       onChange={(e) => setAttNotes(e.target.value)}
                       onBlur={() => handleUpdatePreferences(attWorkMode, attNotes)}
-                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-350 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all shadow-2xs"
+                      className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -1212,7 +1214,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* 1. MORNING SESSION */}
-                  <div className="bg-white border border-slate-350 hover:border-orange-400 rounded-2xl p-4 sm:p-4.5 space-y-3.5 shadow-sm transition-colors">
+                  <div className="bg-white border border-slate-300 hover:border-orange-400 rounded-2xl p-4 sm:p-4.5 space-y-3.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] transition-colors">
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
                       <div className="flex items-center gap-2 text-slate-950 font-semibold text-[14px]">
                         <div className="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center border border-orange-200">
@@ -1262,7 +1264,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                         className={`px-3.5 py-1.5 rounded-xl text-[12px] font-medium transition-all cursor-pointer border ${
                           todayAttendance?.morning_out
                             ? 'bg-slate-100 text-slate-700 border-slate-300 cursor-not-allowed'
-                            : 'bg-white hover:bg-orange-50 text-orange-950 border-slate-350 hover:border-orange-400 shadow-2xs'
+                            : 'bg-white hover:bg-orange-50 text-orange-950 border-slate-200/80 hover:border-orange-400 shadow-2xs'
                         }`}
                       >
                         {todayAttendance?.morning_out ? 'Out Marked' : 'Stamp Out'}
@@ -1271,7 +1273,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                   </div>
 
                   {/* 2. AFTERNOON SESSION */}
-                  <div className="bg-white border border-slate-350 hover:border-orange-400 rounded-2xl p-4 sm:p-4.5 space-y-3.5 shadow-sm transition-colors">
+                  <div className="bg-white border border-slate-300 hover:border-orange-400 rounded-2xl p-4 sm:p-4.5 space-y-3.5 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.10)] transition-colors">
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
                       <div className="flex items-center gap-2 text-slate-950 font-semibold text-[14px]">
                         <div className="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center border border-orange-200">
@@ -1321,7 +1323,7 @@ export default function Header({ user, title, onMenuClick, onLogout, onUserUpdat
                         className={`px-3.5 py-1.5 rounded-xl text-[12px] font-medium transition-all cursor-pointer border ${
                           todayAttendance?.afternoon_out
                             ? 'bg-slate-100 text-slate-700 border-slate-300 cursor-not-allowed'
-                            : 'bg-white hover:bg-orange-50 text-orange-950 border-slate-350 hover:border-orange-400 shadow-2xs'
+                            : 'bg-white hover:bg-orange-50 text-orange-950 border-slate-200/80 hover:border-orange-400 shadow-2xs'
                         }`}
                       >
                         {todayAttendance?.afternoon_out ? 'Day Closed' : 'Stamp Out'}

@@ -117,6 +117,14 @@ export default function App() {
               </ProtectedLayout>
             } 
           />
+          <Route 
+            path="/admin/projects/:projectId" 
+            element={
+              <ProtectedLayout allowedRoles={['admin']} title="Corporate Projects Analytics">
+                <Projects userRole="admin" currentUserId={user?.id} />
+              </ProtectedLayout>
+            } 
+          />
 
           {/* PROJECT HEAD WORKSPACE */}
           <Route 
@@ -136,9 +144,17 @@ export default function App() {
             } 
           />
           <Route 
+            path="/head/projects/:projectId" 
+            element={
+              <ProtectedLayout allowedRoles={['project_head']} title="Workspace Boards & Allocations">
+                <Projects userRole="project_head" currentUserId={user?.id} />
+              </ProtectedLayout>
+            } 
+          />
+          <Route 
             path="/head/leaves" 
             element={
-              <ProtectedLayout allowedRoles={['project_head']} title="Leaves & Permissions Portal">
+              <ProtectedLayout allowedRoles={['project_head']} title="Leave Management Portal">
                 <LeavesPermissions user={user} />
               </ProtectedLayout>
             } 
@@ -156,7 +172,7 @@ export default function App() {
           <Route 
             path="/member" 
             element={
-              <ProtectedLayout allowedRoles={['team_member']} title="Team Member Performance Workspace">
+              <ProtectedLayout allowedRoles={['team_member']} title="Team Member Performance Workspace" noScroll={true}>
                 <TeamMemberDashboard currentUserId={user?.id} />
               </ProtectedLayout>
             } 
@@ -170,9 +186,17 @@ export default function App() {
             } 
           />
           <Route 
+            path="/member/projects/:projectId" 
+            element={
+              <ProtectedLayout allowedRoles={['team_member']} title="My Tasks & Activity Board">
+                <Projects userRole="team_member" currentUserId={user?.id} />
+              </ProtectedLayout>
+            } 
+          />
+          <Route 
             path="/member/leaves" 
             element={
-              <ProtectedLayout allowedRoles={['team_member']} title="Leaves & Permissions Portal">
+              <ProtectedLayout allowedRoles={['team_member']} title="Leave Management Portal">
                 <LeavesPermissions user={user} />
               </ProtectedLayout>
             } 

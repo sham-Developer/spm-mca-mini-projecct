@@ -37,7 +37,12 @@ export default function TeamMemberDashboard({ currentUserId }) {
       // Filter tasks assigned to this team member
       const myTasks = allTasks.filter(t => t.assigned_to === currentUserId);
 
-      setTasks(myTasks);
+      const sortedTasks = [...myTasks].sort((a, b) => {
+        const dA = new Date(a.created_at || a.start_date || a.end_date || 0).getTime();
+        const dB = new Date(b.created_at || b.start_date || b.end_date || 0).getTime();
+        return dB - dA;
+      });
+      setTasks(sortedTasks);
       setStats({
         myTasksCount: myTasks.length,
         inProgressTasksCount: myTasks.filter(t => t.status === 'in_progress' || t.status === 'todo').length,
@@ -110,7 +115,7 @@ export default function TeamMemberDashboard({ currentUserId }) {
   ].filter(item => item.value > 0);
 
   return (
-    <div className="space-y-8 animate-fade-in text-slate-950 font-sans">
+    <div className="h-full flex flex-col gap-6 overflow-hidden animate-fade-in text-slate-950 font-sans">
       {/* Team member KPI overview */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
         {/* My Assigned Tasks */}
@@ -159,8 +164,8 @@ export default function TeamMemberDashboard({ currentUserId }) {
       </div>
 
       {/* Task progression list */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+        <div className="lg:col-span-2 flex flex-col space-y-3 min-h-0">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="text-[17px] font-semibold text-slate-950 tracking-tight">My Deliverables</h3>
@@ -175,14 +180,14 @@ export default function TeamMemberDashboard({ currentUserId }) {
             </button>
           </div>
 
-        <div className="bg-white rounded-[20px] overflow-hidden shadow-md">
-          <div className="overflow-x-auto">
+        <div className="bg-white rounded-[20px] overflow-hidden shadow-md flex-1 min-h-0 flex flex-col">
+          <div className="overflow-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="bg-[#3715ca] text-white">
                   <th className="px-4 py-2.5 text-[12px] font-semibold text-center border border-slate-300 w-16">S.No.</th>
                   <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Deliverable / Project</th>
-                  <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Duration limits</th>
+                  <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Duration</th>
                   <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Progress</th>
                   <th className="px-4 py-2.5 text-[12px] font-semibold text-left border border-slate-300">Status</th>
                 </tr>
@@ -198,7 +203,7 @@ export default function TeamMemberDashboard({ currentUserId }) {
                       <span className="block text-[11px] text-slate-900 font-medium mt-0.5">{task.project?.name}</span>
                     </td>
                     <td className="px-4 py-3 border border-slate-300 text-[13px] text-slate-900 font-normal whitespace-nowrap">
-                      <div>{formatDate(task.start_date)} <span className="text-slate-900 font-medium text-[10px] uppercase">to</span> {formatDate(task.end_date)}</div>
+                      <div>{formatDate(task.start_date)} <span className="text-slate-500 font-medium text-[12px] mx-1">to</span> {formatDate(task.end_date)}</div>
                     </td>
                     <td className="px-4 py-3 border border-slate-300">
                       <div className="flex items-center gap-2">
@@ -212,17 +217,30 @@ export default function TeamMemberDashboard({ currentUserId }) {
                       </div>
                     </td>
                     <td className="px-4 py-3 border border-slate-300">
-                      <span className={`inline-block text-[10px] font-medium uppercase px-2 py-0.5 rounded ${
-                        task.status === 'completed' 
-                          ? 'bg-emerald-100 text-emerald-950 border border-emerald-400' 
-                          : task.status === 'review'
-                          ? 'bg-purple-100 text-purple-950 border border-purple-400'
-                          : task.status === 'in_progress'
-                          ? 'bg-blue-100 text-blue-950 border border-blue-400'
-                          : 'bg-slate-200 text-slate-950 border border-slate-400'
-                      }`}>
-                        {task.status === 'in_progress' ? 'In Progress' : task.status === 'todo' ? 'To Do' : task.status}
-                      </span>
+                      {(() => {
+                        const isOverdue = (() => {
+                          if (!task.end_date || task.status === 'completed' || task.status === 'done') return false;
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const due = new Date(String(task.end_date).split('T')[0] + 'T00:00:00');
+                          return due < today;
+                        })();
+                        return (
+                          <span className={`inline-block text-[10px] font-medium uppercase px-2 py-0.5 rounded whitespace-nowrap ${
+                            isOverdue
+                              ? 'bg-red-100 text-red-950 border border-red-400'
+                              : task.status === 'completed' 
+                              ? 'bg-emerald-100 text-emerald-950 border border-emerald-400' 
+                              : task.status === 'review'
+                              ? 'bg-purple-100 text-purple-950 border border-purple-400'
+                              : task.status === 'in_progress'
+                              ? 'bg-blue-100 text-blue-950 border border-blue-400'
+                              : 'bg-slate-200 text-slate-950 border border-slate-400'
+                          }`}>
+                            {isOverdue ? 'Overdue' : task.status === 'in_progress' ? 'In Progress' : task.status === 'todo' ? 'To Do' : task.status}
+                          </span>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}
@@ -296,24 +314,28 @@ export default function TeamMemberDashboard({ currentUserId }) {
       </div>
          
          {/* Right Column: Workload Distribution Chart */}
-        <div className="space-y-4">
+        <div className="flex flex-col space-y-4 h-full">
           <div>
             <h3 className="text-[17px] font-semibold text-slate-950 tracking-tight">Workload Distribution</h3>
             <p className="text-[12px] text-slate-900 font-medium">Status breakdown of your assigned tasks</p>
           </div>
           
-          <div className="bg-white p-5 rounded-2xl border border-slate-400 shadow-md h-[260px] flex flex-col items-center justify-center">
+          <div className="bg-white p-5 rounded-2xl border border-slate-400 shadow-md flex-1 min-h-[320px] flex flex-col items-center justify-center">
             {tasks.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={taskStatusData}
                     cx="50%"
-                    cy="40%"
-                    innerRadius={45}
-                    outerRadius={65}
+                    cy="46%"
+                    innerRadius="48%"
+                    outerRadius="78%"
                     paddingAngle={3}
                     dataKey="value"
+                    isAnimationActive={true}
+                    animationBegin={100}
+                    animationDuration={900}
+                    animationEasing="ease-out"
                   >
                     {taskStatusData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
@@ -321,16 +343,16 @@ export default function TeamMemberDashboard({ currentUserId }) {
                   </Pie>
                   <Tooltip
                     contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', borderWidth: '1px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
-                    itemStyle={{ fontWeight: '700', fontSize: '11px' }}
+                    itemStyle={{ fontWeight: '700', fontSize: '12px' }}
                   />
                   <Legend 
                     verticalAlign="bottom" 
-                    height={40} 
+                    height={44} 
                     iconType="circle" 
-                    iconSize={6}
+                    iconSize={9}
                     formatter={(value) => {
                       const payload = taskStatusData.find(d => d.name === value);
-                      return <span className="text-[10.5px] font-semibold text-slate-900 mr-1.5">{value} ({payload?.value || 0})</span>;
+                      return <span className="text-[13px] font-semibold text-slate-900 mr-2.5">{value} ({payload?.value || 0})</span>;
                     }}
                   />
                 </PieChart>

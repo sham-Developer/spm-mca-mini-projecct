@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { 
   FolderKanban, 
   Eye,
@@ -28,7 +29,8 @@ import {
   ChevronDown,
   Download,
   FileSpreadsheet,
-  FileText
+  FileText,
+  Search
 } from '../components/Iconify';
 import API_URL from '../config';
 import { exportToCSV, exportToPDF } from '../utils/exportUtils';
@@ -39,6 +41,9 @@ import { getSocket } from '../socket';
 
 export default function Projects({ userRole, currentUserId }) {
   const { showToast } = useUI();
+  const navigate = useNavigate();
+  const { projectId } = useParams();
+  const baseProjectsPath = userRole === 'admin' ? '/admin/projects' : userRole === 'project_head' ? '/head/projects' : '/member/projects';
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [projectHeads, setProjectHeads] = useState([]);
@@ -57,11 +62,26 @@ export default function Projects({ userRole, currentUserId }) {
   const [projectsItemsPerPage] = useState(7);
 
   // Inner-page full view navigation states
-  const [viewMode, setViewMode] = useState('list'); // 'list' or 'detail'
+  const [viewMode, setViewMode] = useState(projectId ? 'detail' : 'list'); // 'list' or 'detail'
   const [projectInnerTab, setProjectInnerTab] = useState('overview'); // 'overview' or 'resources'
   const [projectViewTab, setProjectViewTab] = useState('list'); // 'list', 'reports'
   const [reportHistoryModal, setReportHistoryModal] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'planning', 'on_hold', 'completed'
+  const [projectSearch, setProjectSearch] = useState('');
+
+  // Sync selected project & view mode with URL route param
+  useEffect(() => {
+    if (!projectId) {
+      setViewMode('list');
+      setSelectedProject(null);
+      return;
+    }
+    const found = projects.find((p) => String(p.id) === String(projectId));
+    if (found) {
+      setSelectedProject(found);
+      setViewMode('detail');
+    }
+  }, [projectId, projects]);
 
   // Modal control states
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -196,8 +216,9 @@ export default function Projects({ userRole, currentUserId }) {
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDescription, setTaskDescription] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
-  const [taskStart, setTaskStart] = useState('');
-  const [taskEnd, setTaskEnd] = useState('');
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [taskStart, setTaskStart] = useState(todayStr);
+  const [taskEnd, setTaskEnd] = useState(todayStr);
 
   // Form states - Deadline Extension Request
   const [requestedEndDate, setRequestedEndDate] = useState('');
@@ -421,8 +442,8 @@ export default function Projects({ userRole, currentUserId }) {
         setTaskTitle('');
         setTaskDescription('');
         setAssignedTo('');
-        setTaskStart('');
-        setTaskEnd('');
+        setTaskStart(todayStr);
+        setTaskEnd(todayStr);
         setShowTaskForm(false);
         setEditingTask(null);
         loadAllData();
@@ -584,8 +605,17 @@ export default function Projects({ userRole, currentUserId }) {
   // Filter projects depending on roles & active status tab + sort active first
   const displayedProjects = roleProjects
     .filter(p => {
-      if (statusFilter === 'all') return true;
-  return (p.status || 'planning').toLowerCase() === statusFilter.toLowerCase();
+      if (statusFilter !== 'all' && (p.status || 'planning').toLowerCase() !== statusFilter.toLowerCase()) {
+        return false;
+      }
+      const q = projectSearch.trim().toLowerCase();
+      if (!q) return true;
+      const name = (p.name || '').toLowerCase();
+      const clientName = (p.client?.company || p.client?.name || '').toLowerCase();
+      const headName = (p.project_head?.full_name || '').toLowerCase();
+      const priority = (p.priority || '').toLowerCase();
+      const status = (p.status || '').toLowerCase();
+      return name.includes(q) || clientName.includes(q) || headName.includes(q) || priority.includes(q) || status.includes(q);
     })
     .sort((a, b) => {
       // Status priority order: active (1) -> planning (2) -> on_hold (3) -> completed (4)
@@ -622,7 +652,7 @@ export default function Projects({ userRole, currentUserId }) {
     <>
       <div className="space-y-4 animate-fade-in pb-2">
       {/* STATUS FILTER TABS WITH ONBOARD ACTION INLINE (Tabs on left, Action on right) */}
-      {viewMode === 'list' && (
+      {!projectId && viewMode === 'list' && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-slate-300">
           <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1 -mb-[2px]">
             {[
@@ -631,6 +661,7 @@ export default function Projects({ userRole, currentUserId }) {
               { id: 'planning', label: 'Planning', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'planning').length },
               { id: 'on_hold', label: 'On Hold', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'on_hold').length },
               { id: 'completed', label: 'Completed', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'completed').length },
+              { id: 'cancelled', label: 'Cancelled', count: roleProjects.filter(p => (p.status || '').toLowerCase() === 'cancelled').length },
             ].map((tab) => {
               const isSelected = statusFilter === tab.id;
   return (
@@ -661,28 +692,57 @@ export default function Projects({ userRole, currentUserId }) {
             })}
           </div>
 
-          {isEmployee && (
-            <button
-              type="button"
-              onClick={() => setIsMyTasksModalOpen(true)}
-              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer shadow-xs transition-all shrink-0 mb-2 sm:mb-0"
-            >
-              <span>View Tasks</span>
-              <span className="bg-white text-orange-700 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                {pendingMyTasks.length}
-              </span>
-            </button>
-          )}
+          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto mb-2">
+            <div className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={projectSearch}
+                onChange={(e) => {
+                  setProjectSearch(e.target.value);
+                  setProjectsCurrentPage(1);
+                }}
+                placeholder="Search project, client, head..."
+                className="pl-9 pr-8 py-2 w-52 sm:w-64 bg-white border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 rounded-xl text-[13px] text-slate-900 placeholder:text-slate-400 outline-none transition-all shadow-xs"
+              />
+              {projectSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProjectSearch('');
+                    setProjectsCurrentPage(1);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
 
-          {(userRole === 'admin' || userRole === 'project_head') && (
-            <button
-              onClick={() => { resetProjectForm(); setIsProjectModalOpen(true); }}
-              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all shadow-md shadow-orange-600/15 cursor-pointer shrink-0 self-start sm:self-auto mb-2"
-            >
-              <Plus size={16} className="stroke-[2.5]" />
-              <span>Onboard Project</span>
-            </button>
-          )}
+            {isEmployee && (
+              <button
+                type="button"
+                onClick={() => setIsMyTasksModalOpen(true)}
+                className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer shadow-xs transition-all shrink-0"
+              >
+                <span>View Tasks</span>
+                <span className="bg-white text-orange-700 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                  {pendingMyTasks.length}
+                </span>
+              </button>
+            )}
+
+            {(userRole === 'admin' || userRole === 'project_head') && (
+              <button
+                onClick={() => { resetProjectForm(); setIsProjectModalOpen(true); }}
+                className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13.5px] font-semibold transition-all shadow-md shadow-orange-600/15 cursor-pointer shrink-0"
+              >
+                <Plus size={16} className="stroke-[2.5]" />
+                <span>Onboard Project</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -737,13 +797,12 @@ export default function Projects({ userRole, currentUserId }) {
 
                 <div className="relative">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[11px] font-medium text-slate-900">Client Partner</label>
+                    <label className="block text-[11px] font-medium text-slate-900">Client Partner <span className="text-slate-500 font-normal">(Optional)</span></label>
                     <span className="text-[10px] text-slate-900 font-normal">Select or type custom</span>
                   </div>
                   <div className="relative">
                     <input
                       type="text"
-                      required
                       placeholder="e.g. Acme Corp or type custom partner..."
                       value={clientPartnerInput}
                       onChange={(e) => {
@@ -926,6 +985,7 @@ export default function Projects({ userRole, currentUserId }) {
                     <option value="active">Active</option>
                     <option value="on_hold">On Hold</option>
                     <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
                   </select>
                 </div>
                 </div>
@@ -1012,7 +1072,7 @@ export default function Projects({ userRole, currentUserId }) {
           {/* ========================================================= */}
           {/* 2. MAIN TABLE VIEW OF ALL PROJECTS (List view mode) */}
           {/* ========================================================= */}
-          {viewMode === 'list' && (
+          {!projectId && viewMode === 'list' && (
             <div className="bg-white rounded-[20px] shadow-md overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
@@ -1021,9 +1081,11 @@ export default function Projects({ userRole, currentUserId }) {
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300 w-16">S.No.</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Workspace Name</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300 w-28">Priority</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300 w-28">Status</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Client Partner</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Start Date</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">End Date</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300 w-24">Tasks</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-left border border-slate-300">Project Head</th>
                       <th className="px-4 py-3 text-[12px] font-semibold text-center border border-slate-300">Actions</th>
                     </tr>
@@ -1034,11 +1096,13 @@ export default function Projects({ userRole, currentUserId }) {
                       .map((proj, idx) => {
                         const serialNum = (projectsCurrentPage - 1) * projectsItemsPerPage + idx + 1;
                         const priorityStr = (proj.priority || 'Medium').toLowerCase();
+                        const statusStr = (proj.status || 'planning').toLowerCase();
+                        const statusLabel = statusStr === 'on_hold' ? 'On Hold' : statusStr.charAt(0).toUpperCase() + statusStr.slice(1);
   return (
                           <tr key={proj.id} className="hover:bg-slate-50 transition-colors text-slate-950 font-medium">
                             <td className="px-4 py-3.5 text-[13px] font-normal text-slate-900 border border-slate-300">{serialNum}</td>
                             <td className="px-4 py-3.5 text-[14px] font-normal text-slate-950 border border-slate-300">
-                              <span className="cursor-pointer hover:text-orange-600 block font-medium" onClick={() => { setSelectedProject(proj); setViewMode('detail'); }}>
+                              <span className="cursor-pointer hover:text-orange-600 block font-medium" onClick={() => { navigate(`${baseProjectsPath}/${proj.id}`); }}>
                                 {proj.name}
                               </span>
                             </td>
@@ -1053,6 +1117,19 @@ export default function Projects({ userRole, currentUserId }) {
                                 {proj.priority || 'Medium'}
                               </span>
                             </td>
+                            <td className="px-4 py-3.5 text-center border border-slate-300">
+                              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border uppercase tracking-wider inline-block whitespace-nowrap ${
+                                statusStr === 'active'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                  : statusStr === 'completed'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-300'
+                                  : statusStr === 'on_hold'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                  : 'bg-slate-100 text-slate-700 border-slate-300'
+                              }`}>
+                                {statusLabel}
+                              </span>
+                            </td>
                             <td className="px-4 py-3.5 text-[13px] font-medium text-slate-900 border border-slate-300">
                               {proj.client?.company || proj.client?.name || 'Onboarding Lead'}
                             </td>
@@ -1062,18 +1139,23 @@ export default function Projects({ userRole, currentUserId }) {
                             <td className="px-4 py-3.5 text-[13px] font-medium text-slate-900 border border-slate-300 whitespace-nowrap">
                               {formatDate(proj.end_date)}
                             </td>
+                            <td className="px-4 py-3.5 text-[13px] font-semibold text-slate-900 text-center border border-slate-300">
+                              <span className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-[12px] font-semibold">
+                                {tasks.filter(t => String(t.project_id) === String(proj.id)).length}
+                              </span>
+                            </td>
                             <td className="px-4 py-3.5 text-[13px] font-medium text-slate-900 border border-slate-300">
-                              {proj.project_head?.full_name || 'Admin'}
+                              {proj.project_head?.full_name || projectHeads.find(h => String(h.id) === String(proj.project_head_id))?.full_name || 'Unassigned'}
                             </td>
                             <td className="px-4 py-3.5 text-center border border-slate-300">
                               <div className="flex items-center justify-center gap-2">
                                 <button
-                                  onClick={() => { setSelectedProject(proj); setViewMode('detail'); }}
+                                  onClick={() => { navigate(`${baseProjectsPath}/${proj.id}`); }}
                                   className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[12px] font-medium shadow-md cursor-pointer transition-colors whitespace-nowrap"
                                 >
-                                  View Workspace
+                                  View
                                 </button>
-          {(userRole === 'admin' || userRole === 'project_head') && (
+                                {(userRole === 'admin' || userRole === 'project_head') && (
                                   <>
                                     <button
                                       onClick={() => handleEditProjectClick(proj)}
@@ -1098,7 +1180,7 @@ export default function Projects({ userRole, currentUserId }) {
                       })}
                     {displayedProjects.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="text-center p-8 text-slate-900 font-normal text-[14px]">
+                        <td colSpan={10} className="text-center p-8 text-slate-900 font-normal text-[14px]">
                           No projects workspace boards found.
                         </td>
                       </tr>
@@ -1108,42 +1190,73 @@ export default function Projects({ userRole, currentUserId }) {
               </div>
 
               {/* PAGINATION PANEL */}
-              {displayedProjects.length > 5 && (
-                <div className="p-4 border-t border-slate-300 bg-slate-50 flex items-center justify-between">
-                  <span className="text-[12px] text-slate-900 font-semibold">
-                    Showing Page {projectsCurrentPage} of {Math.ceil(displayedProjects.length / projectsItemsPerPage)}
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      disabled={projectsCurrentPage === 1}
-                      onClick={() => setProjectsCurrentPage(projectsCurrentPage - 1)}
-                      className="px-3 py-1 bg-white border border-slate-400 rounded text-[12px] font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-                    >
-                      Prev
-                    </button>
-                    <button
-                      disabled={projectsCurrentPage >= Math.ceil(displayedProjects.length / projectsItemsPerPage)}
-                      onClick={() => setProjectsCurrentPage(projectsCurrentPage + 1)}
-                      className="px-3 py-1 bg-white border border-slate-400 rounded text-[12px] font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-                    >
-                      Next
-                    </button>
+              {(() => {
+                const totalItems = displayedProjects.length;
+                const totalPages = Math.ceil(totalItems / projectsItemsPerPage);
+                if (totalPages <= 1) return null;
+                const startItem = (projectsCurrentPage - 1) * projectsItemsPerPage + 1;
+                const endItem = Math.min(projectsCurrentPage * projectsItemsPerPage, totalItems);
+                return (
+                  <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span className="text-[12.5px] text-slate-600 font-medium">
+                      Showing <span className="font-semibold text-slate-900">{startItem}</span> to{' '}
+                      <span className="font-semibold text-slate-900">{endItem}</span> of{' '}
+                      <span className="font-semibold text-slate-900">{totalItems}</span> entries
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={projectsCurrentPage === 1}
+                        onClick={() => setProjectsCurrentPage(p => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-[12px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        Prev
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                        <button
+                          key={page}
+                          type="button"
+                          onClick={() => setProjectsCurrentPage(page)}
+                          className={`min-w-[32px] h-8 px-2 rounded-lg text-[12px] font-semibold border cursor-pointer transition-colors ${
+                            projectsCurrentPage === page
+                              ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={projectsCurrentPage >= totalPages}
+                        onClick={() => setProjectsCurrentPage(p => Math.min(totalPages, p + 1))}
+                        className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-[12px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
 
           {/* ========================================================= */}
           {/* 3. GO TO PAGE INNER VIEW PANEL (Matching Mockup 1 style) */}
           {/* ========================================================= */}
+          {projectId && !selectedProject && (
+            <div className="flex items-center justify-center h-64 bg-white rounded-2xl border border-slate-300 shadow-sm">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-orange-500"></div>
+            </div>
+          )}
+
           {viewMode === 'detail' && selectedProject && (
             <div className="space-y-4 transition-all animate-fade-in">
               
               {/* TOP INNER PAGE HEADER NAVIGATION */}
               <div className="flex items-center gap-2 bg-white px-3 py-2 border border-slate-300 rounded-xl shadow-xs">
                 <button
-                  onClick={() => { setViewMode('list'); setSelectedProject(null); }}
+                  onClick={() => { setViewMode('list'); setSelectedProject(null); navigate(baseProjectsPath); }}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg text-[12px] font-medium text-slate-900 transition-colors cursor-pointer"
                 >
                   <ArrowLeft size={13} />
@@ -1250,11 +1363,11 @@ export default function Projects({ userRole, currentUserId }) {
                             <div className="space-y-1.5">
                               <div>
                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Initiated By</span>
-                                <span className="font-semibold text-white">{selectedProject.client?.company || selectedProject.client?.name || 'Client Lead'}</span>
+                                <span className="font-semibold text-white">{selectedProject.client_company || selectedProject.client_name || selectedProject.client?.company || selectedProject.client?.name || 'Client Lead'}</span>
                               </div>
                               <div className="border-t border-slate-700 pt-1.5">
                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Team Head</span>
-                                <span className="font-semibold text-white">{selectedProject.project_head?.full_name || 'Software Admin'}</span>
+                                <span className="font-semibold text-white">{selectedProject.project_head_name || selectedProject.project_head?.full_name || 'Software Admin'}</span>
                               </div>
                             </div>
                           </div>
@@ -1276,15 +1389,15 @@ export default function Projects({ userRole, currentUserId }) {
                           </div>
                         </div>
 
-          {(userRole === 'admin' || userRole === 'project_head') && (
+          {(userRole === 'admin' || userRole === 'project_head') && (selectedProject.status || '').toLowerCase() === 'active' && (
                           <button
                             onClick={() => {
                               setEditingTask(null);
                               setTaskTitle('');
                               setTaskDescription('');
                               setAssignedTo('');
-                              setTaskStart('');
-                              setTaskEnd('');
+                              setTaskStart(todayStr);
+                              setTaskEnd(todayStr);
                               setShowTaskForm(true);
                             }}
                             className="flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-[13px] font-semibold cursor-pointer transition-all shadow-md shadow-orange-600/20 active:scale-95 shrink-0"
@@ -1417,7 +1530,7 @@ export default function Projects({ userRole, currentUserId }) {
                                             View Reports
                                           </button>
                                         )}
-          {(userRole === 'admin' || userRole === 'project_head') && (
+          {(userRole === 'admin' || userRole === 'project_head') && (selectedProject.status || '').toLowerCase() === 'active' && (
                                           <>
                                             <button
                                               onClick={() => {
@@ -2118,6 +2231,7 @@ export default function Projects({ userRole, currentUserId }) {
                         <option value="todo">To Do</option>
                         <option value="in_progress">In Progress</option>
                         <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
                       </select>
                     </div>
 
@@ -2460,62 +2574,126 @@ export default function Projects({ userRole, currentUserId }) {
 
       {/* EMPLOYEE PENDING TASKS MODAL */}
       {isMyTasksModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="w-full max-w-2xl bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <div>
-                <h3 className="text-[17px] font-bold text-slate-950">My Pending Tasks</h3>
-                <p className="text-[12px] text-slate-600">
-                  {pendingMyTasks.length} incomplete task{pendingMyTasks.length === 1 ? '' : 's'} assigned to you
-                </p>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs"
+          onClick={() => setIsMyTasksModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-white border border-slate-200/90 rounded-2xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 bg-white">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                  <ClipboardList size={19} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[16px] font-bold text-slate-950 tracking-tight">My Pending Tasks</h3>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100/80 text-orange-700">
+                      {pendingMyTasks.length}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-slate-500">
+                    {pendingMyTasks.length === 0
+                      ? 'Everything assigned to you is completed'
+                      : `${pendingMyTasks.length} incomplete task${pendingMyTasks.length === 1 ? '' : 's'} assigned to you`}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsMyTasksModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 cursor-pointer"
+                className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
+                aria-label="Close modal"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="max-h-[65vh] overflow-y-auto p-5 space-y-3">
+            {/* Body */}
+            <div className="max-h-[60vh] overflow-y-auto p-5 space-y-3 bg-slate-50/80">
               {pendingMyTasks.length === 0 ? (
-                <div className="text-center py-10 text-slate-600 text-[13.5px] font-medium">
-                  All caught up! You have no pending tasks.
+                <div className="text-center py-12 px-4 bg-white rounded-xl border border-slate-200/80">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                    <CheckCircle size={22} />
+                  </div>
+                  <p className="text-slate-900 text-[14px] font-semibold">All caught up!</p>
+                  <p className="text-slate-500 text-[12.5px] mt-0.5">You have no pending tasks right now.</p>
                 </div>
               ) : (
                 pendingMyTasks.map((t) => {
                   const proj = projects.find(p => String(p.id) === String(t.project_id));
+                  const statusStr = (t.status || 'todo').toLowerCase();
+                  const statusLabel = statusStr === 'in_progress' ? 'In Progress' : statusStr === 'todo' ? 'To Do' : (t.status || 'To Do');
+                  const isOverdue = t.end_date && new Date(t.end_date) < new Date(new Date().setHours(0, 0, 0, 0));
+                  const progressVal = Number(t.progress || 0);
+
                   return (
                     <div
                       key={t.id}
-                      className="flex items-center justify-between gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                      className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white border border-slate-200/90 hover:border-orange-200 rounded-xl shadow-xs hover:shadow-sm transition-all border-l-[3px] ${
+                        isOverdue
+                          ? 'border-l-rose-500'
+                          : statusStr === 'in_progress'
+                          ? 'border-l-blue-500'
+                          : 'border-l-slate-300'
+                      }`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[14px] font-semibold text-slate-950 truncate">{t.title}</div>
-                        <div className="flex items-center gap-3 mt-1 text-[12px] text-slate-600 flex-wrap">
-                          <span>Project: <strong className="text-slate-900">{proj?.name || 'Unknown Project'}</strong></span>
-                          <span>&bull;</span>
-                          <span className="capitalize">Status: <strong className="text-slate-900">{(t.status || 'todo').replace('_', ' ')}</strong></span>
-                          {t.end_date && (
-                            <>
-                              <span>&bull;</span>
-                              <span>Due: <strong className="text-slate-900">{formatDate(t.end_date)}</strong></span>
-                            </>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-[14.5px] font-semibold text-slate-950 truncate">{t.title}</h4>
+                          <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold uppercase tracking-wide border ${
+                            statusStr === 'in_progress'
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
+                          }`}>
+                            {statusLabel}
+                          </span>
+                          {isOverdue && (
+                            <span className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold uppercase tracking-wide bg-rose-50 text-rose-700 border border-rose-200">
+                              Overdue
+                            </span>
                           )}
                         </div>
+
+                        <div className="flex items-center gap-4 text-[12px] text-slate-600 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            <FolderKanban size={13} className="text-slate-400" />
+                            <span className="font-medium text-slate-800">{proj?.name || 'Unknown Project'}</span>
+                          </span>
+                          {t.end_date && (
+                            <span className={`inline-flex items-center gap-1.5 ${isOverdue ? 'text-rose-600 font-medium' : ''}`}>
+                              <Calendar size={13} className={isOverdue ? 'text-rose-500' : 'text-slate-400'} />
+                              <span>Due {formatDate(t.end_date)}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {progressVal > 0 && (
+                          <div className="flex items-center gap-2.5 pt-0.5">
+                            <div className="w-32 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                              <div
+                                className="bg-orange-500 h-full rounded-full transition-all"
+                                style={{ width: `${Math.min(100, progressVal)}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] font-semibold text-slate-600">{progressVal}%</span>
+                          </div>
+                        )}
                       </div>
+
                       <button
                         type="button"
                         onClick={() => {
                           if (proj) {
                             setIsMyTasksModalOpen(false);
-                            setSelectedProject(proj);
-                            setViewMode('detail');
+                            navigate(`${baseProjectsPath}/${proj.id}`);
                           }
                         }}
                         disabled={!proj}
-                        className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-[12.5px] font-semibold cursor-pointer shrink-0 transition-colors"
+                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-[12.5px] font-semibold cursor-pointer shrink-0 shadow-xs transition-colors"
                       >
                         View Task
                       </button>
@@ -2523,6 +2701,17 @@ export default function Projects({ userRole, currentUserId }) {
                   );
                 })
               )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3 border-t border-slate-200/80 bg-white flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsMyTasksModalOpen(false)}
+                className="px-4 py-1.5 text-[12.5px] font-semibold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition-colors"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>,

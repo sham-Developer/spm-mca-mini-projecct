@@ -9,6 +9,7 @@ import {
   Search, 
   Briefcase,
   Eye,
+  EyeOff,
   Calendar,
   X,
   FilterX,
@@ -62,6 +63,7 @@ export default function HRManagement({ user }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [passwordHash, setPasswordHash] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState('team_member');
   const [department, setDepartment] = useState('');
   const [designation, setDesignation] = useState('');
@@ -200,7 +202,10 @@ export default function HRManagement({ user }) {
       const res = await fetch(`${API_URL}/leaves`);
       if (res.ok) {
         const data = await res.json();
-        setLeaveRecords(data || []);
+        const sorted = Array.isArray(data)
+          ? [...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+          : [];
+        setLeaveRecords(sorted);
       }
     } catch (e) {
       console.error(e);
@@ -1093,6 +1098,54 @@ export default function HRManagement({ user }) {
               <span>Reset</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              const headers = [
+                { label: 'S.No.', key: 'sno' },
+                { label: 'Employee Name', key: 'name' },
+                { label: 'Email ID', key: 'email' },
+                { label: 'Phone Number', key: 'phone' },
+                { label: 'Department', key: 'department' },
+                { label: 'Designation', key: 'designation' },
+                { label: 'Role', key: 'role' },
+                { label: 'Employment Type', key: 'employment_type' },
+                { label: 'Gender', key: 'gender' },
+                { label: 'Date of Birth', key: 'dob' },
+                { label: 'Date of Joining', key: 'doj' },
+                { label: 'Status', key: 'status' },
+                { label: 'Address', key: 'address' }
+              ];
+              const rows = filteredEmployees.map((emp, idx) => ({
+                sno: idx + 1,
+                name: emp.full_name || '',
+                email: emp.email || '',
+                phone: emp.phone || '--',
+                department: emp.department || '--',
+                designation: emp.designation || '--',
+                role: (emp.role || 'member').replace('_', ' '),
+                employment_type: emp.employment_type || 'On Role',
+                gender: emp.gender || '--',
+                dob: emp.dob ? formatDateToDMY(emp.dob) : '--',
+                doj: emp.date_of_joining ? formatDateToDMY(emp.date_of_joining) : '--',
+                status: emp.status || 'Active',
+                address: emp.address || '--'
+              }));
+              exportToCSV({
+                filename: 'employee_directory.xlsx',
+                sheetName: 'Employee Directory',
+                title: 'Organization Employee Directory',
+                headers,
+                rows
+              });
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-emerald-50 text-slate-900 border border-slate-400 hover:border-emerald-500 rounded-xl text-[13px] font-semibold cursor-pointer shadow-2xs active:scale-95 transition-all"
+            title="Export Employee Directory to Excel"
+          >
+            <FileSpreadsheet size={15} className="text-emerald-600" />
+            <span>Export Excel</span>
+          </button>
         </div>
       </div>
 
@@ -1261,7 +1314,7 @@ export default function HRManagement({ user }) {
                     <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-28">Status</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[150px]">Reviewed By</th>
                     <th className="px-4 py-3.5 text-[13px] font-semibold border border-slate-300 min-w-[180px]">Remarks / Notes</th>
-                    <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-32">Actions</th>
+                    <th className="px-4 py-3.5 text-[13px] font-semibold text-center border border-slate-300 w-32 sticky right-0 z-10 bg-[#3715ca] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.18)]">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1316,18 +1369,22 @@ export default function HRManagement({ user }) {
                       </td>
                       <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950 max-w-[220px]">
                         {leave.remarks ? (
-                          <div
-                            className="p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-950 text-[12px] leading-tight cursor-default"
-                            title={leave.remarks}
-                          >
-                            <span className="font-semibold text-slate-900 text-[10.5px] block uppercase tracking-wider mb-0.5">Reviewer Note:</span>
-                            <span className="block truncate">{leave.remarks}</span>
+                          <div className="relative group">
+                            <div className="p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-950 text-[12px] leading-tight cursor-default">
+                              <span className="font-semibold text-slate-900 text-[10.5px] block uppercase tracking-wider mb-0.5">Reviewer Note:</span>
+                              <span className="block truncate">{leave.remarks}</span>
+                            </div>
+                            <div className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-64 p-3 rounded-xl bg-slate-900 text-white text-[12px] leading-relaxed shadow-xl">
+                              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Reviewer Note</span>
+                              <p className="whitespace-normal break-words">{leave.remarks}</p>
+                              <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
+                            </div>
                           </div>
                         ) : (
                           <span className="text-slate-700 italic text-[11.5px]">No remarks added</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 border border-slate-300 text-center">
+                      <td className="px-4 py-3 border border-slate-300 text-center sticky right-0 z-10 bg-white shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.12)]">
                         {leave.status === 'pending' ? (
                           <div className="flex items-center justify-center gap-1.5">
                             <button
@@ -1515,7 +1572,7 @@ export default function HRManagement({ user }) {
                           afternoon_io: `In: ${aIn} | Out: ${aOut}`,
                           hours: `${r.hours_spent || 0} hrs`,
                           project: r.isAttendanceOnly ? '-' : (r.task?.project?.name || 'General Project'),
-                          task: r.isAttendanceOnly ? '-' : (r.task?.title || 'Ad-hoc Assignment'),
+                          task: r.isAttendanceOnly || !r.task?.title ? '-' : r.task.title,
                           report: r.isAttendanceOnly ? '-' : (r.content || ''),
                           progress: r.isAttendanceOnly ? '-' : `${r.progress || 0}%`
                         };
@@ -1546,16 +1603,16 @@ export default function HRManagement({ user }) {
               </div>
 
               {/* Filter controls row */}
-              <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-slate-200">
+              <div className="flex items-center gap-3 flex-wrap pt-3 border-t border-slate-200">
                 {/* Search */}
-                <div className="flex items-center bg-white border border-slate-400 rounded-xl px-3.5 py-2.5 shadow-2xs flex-1 min-w-[240px]">
-                  <Search size={18} className="text-slate-700 mr-2.5 shrink-0" />
+                <div className="flex items-center bg-white border border-slate-300 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500 rounded-xl px-3.5 py-2 flex-1 min-w-[240px] transition-colors">
+                  <Search size={16} className="text-slate-500 mr-2.5 shrink-0" />
                   <input
                     type="text"
                     placeholder="Search by employee, task, project, report..."
                     value={reportSearchTerm}
                     onChange={(e) => { setReportSearchTerm(e.target.value); setReportsCurrentPage(1); }}
-                    className="w-full bg-transparent text-[14px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium border-none"
+                    className="w-full bg-transparent text-[13.5px] text-slate-950 focus:outline-none placeholder:text-slate-500 font-medium border-none"
                   />
                   {reportSearchTerm && (
                     <button
@@ -1570,7 +1627,7 @@ export default function HRManagement({ user }) {
                 </div>
 
                 {/* Date Filter */}
-                <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+                <div className="flex items-center gap-2 bg-white border border-slate-300 focus-within:border-orange-500 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 transition-colors">
                   <span className="text-slate-700 font-medium">Date:</span>
                   <input
                     type="date"
@@ -1582,12 +1639,13 @@ export default function HRManagement({ user }) {
                 </div>
 
                 {/* Employee Filter */}
-                <div className="flex items-center gap-2 bg-white border border-slate-400 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 shadow-2xs">
+                <div className="flex items-center gap-2 bg-white border border-slate-300 focus-within:border-orange-500 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-950 transition-colors">
                   <span className="text-slate-700 font-medium">Employee:</span>
                   <select
                     value={reportFilterUser}
                     onChange={(e) => { setReportFilterUser(e.target.value); setReportsCurrentPage(1); }}
-                    className="bg-transparent border-none text-[13.5px] font-semibold text-slate-950 focus:outline-none cursor-pointer max-w-[170px]"
+                    style={{ border: 'none', boxShadow: 'none', padding: 0, background: 'transparent' }}
+                    className="bg-transparent border-0 text-[13.5px] font-semibold text-slate-950 focus:outline-none focus:ring-0 cursor-pointer max-w-[170px]"
                   >
                     <option value="all">All Members</option>
                     {employees.map(emp => (
@@ -1699,12 +1757,12 @@ export default function HRManagement({ user }) {
                             )}
                           </td>
                           <td className="px-4 py-3 border border-slate-300">
-                            {report.isAttendanceOnly ? (
+                            {report.isAttendanceOnly || !report.task?.title ? (
                               <span className="text-slate-500 font-semibold">-</span>
                             ) : (
                               <>
                                 <span className="block text-[13px] font-semibold text-slate-950">
-                                  {report.task?.title || 'Assignment Task'}
+                                  {report.task.title}
                                 </span>
                                 {report.progress !== undefined && report.progress !== null && (
                                   <div className="flex items-center gap-2 mt-1">
@@ -1993,14 +2051,24 @@ export default function HRManagement({ user }) {
                       <label className="block text-[11px] font-medium text-slate-900 mb-1">
                         {isEditing ? 'Change Password (optional)' : 'Password'}
                       </label>
-                      <input
-                        type="password"
-                        required={!isEditing}
-                        placeholder={isEditing ? 'Leave blank to keep same' : 'e.g. member123'}
-                        value={passwordHash}
-                        onChange={(e) => setPasswordHash(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-full px-4 py-2 text-slate-950 text-[13px] font-medium focus:outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required={!isEditing}
+                          placeholder={isEditing ? 'Leave blank to keep same' : 'e.g. member123'}
+                          value={passwordHash}
+                          onChange={(e) => setPasswordHash(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-full px-4 py-2 pr-10 text-slate-950 text-[13px] font-medium focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(prev => !prev)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 cursor-pointer"
+                          title={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-900 mb-1">Platform Role</label>

@@ -415,46 +415,51 @@ export default function ProjectHeadDashboard({ currentUserId }) {
           </div>
         </div>
 
-        {/* Pending task reviews and progression reports (Right side - internally scrollable) */}
-        <div className="flex flex-col min-h-0 overflow-y-auto pr-1 space-y-6">
+        {/* Pending task reviews and progression reports (Right side) */}
+        <div className="flex flex-col min-h-0 h-full">
           {/* TASK DISTRIBUTION CHART */}
-          <div className="space-y-4">
-            <div>
+          <div className="flex flex-col flex-1 min-h-0 space-y-4">
+            <div className="shrink-0">
               <h3 className="text-[17px] font-semibold text-slate-950 tracking-tight">Task Workload Distribution</h3>
               <p className="text-[12px] text-slate-900 font-medium">Workload division across assigned team tasks</p>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-400 shadow-md h-[260px] flex flex-col items-center justify-center">
+            <div className="bg-white p-5 rounded-2xl border border-slate-400 shadow-md flex-1 min-h-[300px] flex flex-col items-center justify-center">
               {taskStatusData.length > 0 ? (
-                <PieChart width={250} height={220}>
-                  <Pie
-                    data={taskStatusData}
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={45}
-                    outerRadius={65}
-                    paddingAngle={3}
-                    dataKey="value"
-                    isAnimationActive={false}
-                  >
-                    {taskStatusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', borderWidth: '1px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
-                    itemStyle={{ fontWeight: '700', fontSize: '11px' }}
-                  />
-                  <Legend 
-                    verticalAlign="bottom" 
-                    height={36} 
-                    iconType="circle" 
-                    iconSize={6}
-                    formatter={(value) => {
-                      const payload = taskStatusData.find(d => d.name === value);
-                      return <span className="text-[10.5px] font-semibold text-slate-900 mr-1.5">{value} ({payload?.value || 0})</span>;
-                    }}
-                  />
-                </PieChart>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={taskStatusData}
+                      cx="50%"
+                      cy="46%"
+                      innerRadius="48%"
+                      outerRadius="78%"
+                      paddingAngle={3}
+                      dataKey="value"
+                      isAnimationActive={true}
+                      animationBegin={100}
+                      animationDuration={900}
+                      animationEasing="ease-out"
+                    >
+                      {taskStatusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', borderWidth: '1px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
+                      itemStyle={{ fontWeight: '700', fontSize: '12px' }}
+                    />
+                    <Legend 
+                      verticalAlign="bottom" 
+                      height={36} 
+                      iconType="circle" 
+                      iconSize={8}
+                      formatter={(value) => {
+                        const payload = taskStatusData.find(d => d.name === value);
+                        return <span className="text-[12px] font-semibold text-slate-900 mr-2">{value} ({payload?.value || 0})</span>;
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-slate-900 italic text-[12px] font-semibold">
                   No allocations registered to display analytics.
@@ -463,76 +468,8 @@ export default function ProjectHeadDashboard({ currentUserId }) {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-[17px] font-semibold text-slate-950 tracking-tight">Pending Evaluations</h3>
-                <p className="text-[12px] text-slate-900 font-medium">Sign-off reports submitted by team members</p>
-              </div>
-            </div>
-
-          <div className="space-y-3">
-            {reports.filter(r => r.status === 'submitted').map((report) => {
-              const userInitials = report.user?.full_name ? report.user.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'D';
-              return (
-                <div key={report.id} className="bg-white border border-slate-400 rounded-2xl p-4.5 space-y-3 shadow-md hover:shadow-lg transition-shadow">
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-orange-100 border border-orange-200 text-orange-700 font-semibold text-[11px] flex items-center justify-center">
-                        {userInitials}
-                      </div>
-                      <div>
-                        <h5 className="text-[13.5px] font-semibold text-slate-950 leading-tight">{report.task?.title || 'Progress Update'}</h5>
-                        <span className="text-[11px] text-slate-900 font-semibold mt-0.5 block">
-                          By: {report.user?.full_name || 'Team Member'} • Submitted: {formatDate(report.created_at)}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="bg-orange-50 border border-orange-200 text-orange-800 font-semibold px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap">
-                      {report.progress || 0}% Progress
-                    </span>
-                  </div>
-                  <p className="text-[12.5px] text-slate-900 font-medium italic whitespace-pre-wrap leading-relaxed">
-                    " {report.content} "
-                  </p>
-
-                  <div className="pt-2.5 border-t border-slate-200 flex justify-between items-center">
-                    <button
-                      onClick={() => setSelectedHistoryTask({ id: report.task_id, title: report.task?.title || 'Progress Update' })}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900 hover:text-slate-950 hover:underline cursor-pointer"
-                    >
-                      <History size={15} className="stroke-[2.5]" />
-                      View History
-                    </button>
-
-                    {report.progress === 100 ? (
-                      <button
-                        onClick={() => handleApproveReport(report.id, report.task_id)}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full text-[12px] font-semibold transition-all shadow-md shadow-emerald-600/10 cursor-pointer"
-                      >
-                        Sign Off & Complete Task
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleAcknowledgeReport(report.id)}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-[12px] font-semibold transition-all shadow-md shadow-indigo-600/10 cursor-pointer"
-                      >
-                        Acknowledge Update
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {reports.filter(r => r.status === 'submitted').length === 0 && (
-              <div className="p-8 text-center bg-white border border-slate-400 rounded-2xl text-slate-900 text-[13px] font-semibold shadow-md">
-                All clear! No pending task completions to review.
-              </div>
-            )}
-          </div>
         </div>
       </div>
-    </div>
 
       {/* Task History Modal */}
       {selectedHistoryTask && (

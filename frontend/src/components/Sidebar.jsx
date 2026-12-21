@@ -45,14 +45,14 @@ export default function Sidebar({ user, onLogout, isOpen, setIsOpen }) {
         return [
           { name: 'Dashboard', path: '/head', icon: LayoutDashboard },
           { name: 'Project Module', path: '/head/projects', icon: FolderKanban },
-          { name: 'Leaves & Permissions', path: '/head/leaves', icon: Clock },
+          { name: 'Leave Management', path: '/head/leaves', icon: Clock },
           { name: 'My Reports', path: '/head/reports', icon: ClipboardList },
         ];
       case 'team_member':
         return [
           { name: 'My Dashboard', path: '/member', icon: LayoutDashboard },
           { name: 'Project Space', path: '/member/projects', icon: ClipboardList },
-          { name: 'Leaves & Permissions', path: '/member/leaves', icon: Clock },
+          { name: 'Leave Management', path: '/member/leaves', icon: Clock },
           { name: 'My Reports', path: '/member/reports', icon: ClipboardList },
         ];
       default:
@@ -103,7 +103,7 @@ export default function Sidebar({ user, onLogout, isOpen, setIsOpen }) {
           <NavLink
             key={link.path}
             to={link.path}
-            end
+            end={link.path === '/admin' || link.path === '/head' || link.path === '/member'}
             title={isCollapsed ? link.name : undefined}
             onClick={() => setIsOpen(false)}
             className={({ isActive }) => 

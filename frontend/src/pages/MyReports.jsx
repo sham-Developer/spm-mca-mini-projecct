@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import API_URL from '../config';
-import { Search, FileSpreadsheet, X } from '../components/Iconify';
+import { Search, FileSpreadsheet, X, Plus, ChevronDown } from '../components/Iconify';
 import { exportToCSV } from '../utils/exportUtils';
 import { useUI } from '../components/UIProvider';
 import { getSocket } from '../socket';
@@ -49,16 +49,31 @@ export default function MyReports({ user }) {
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 7;
 
+  // Project Head Daily Work Log Modal state
+  const isProjectHead = user?.role === 'project_head';
+  const [projectsList, setProjectsList] = useState([]);
+  const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+  const [logProjectId, setLogProjectId] = useState('general');
+  const [logProjectSearch, setLogProjectSearch] = useState('');
+  const [isProjDropdownOpen, setIsProjDropdownOpen] = useState(false);
+  const [logDescription, setLogDescription] = useState('');
+  const [submittingLog, setSubmittingLog] = useState(false);
+  const todayIso = new Date().toISOString().split('T')[0];
+
   const userId = user?.id;
 
   const fetchData = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
     try {
-      const [repRes, attRes] = await Promise.all([
+      const requests = [
         fetch(`${API_URL}/reports?submitted_by=${userId}`),
         fetch(`${API_URL}/attendance?user_id=${userId}`)
-      ]);
+      ];
+      if (isProjectHead) {
+        requests.push(fetch(`${API_URL}/projects`));
+      }
+      const [repRes, attRes, projRes] = await Promise.all(requests);
 
       if (repRes.ok) {
         const repData = await repRes.json();
@@ -71,13 +86,68 @@ export default function MyReports({ user }) {
         const list = Array.isArray(attData) ? attData : [];
         setAttendanceRecords(list.filter(a => String(a.user_id || a.user?._id || a.user?.id || '') === String(userId)));
       }
+      if (projRes && projRes.ok) {
+        const projData = await projRes.json();
+        setProjectsList(Array.isArray(projData) ? projData : []);
+      }
     } catch (e) {
       console.error('Error loading my reports:', e);
       showToast('Error loading your reports', 'error');
     } finally {
       setLoading(false);
     }
-  }, [userId, showToast]);
+  }, [userId, isProjectHead, showToast]);
+
+  const handleLogWorkSubmit = async (e) => {
+    e.preventDefault();
+    if (!logDescription.trim()) return;
+    setSubmittingLog(true);
+    try {
+      const isGeneral = logProjectId === 'general';
+      const selectedProj = isGeneral ? null : projectsList.find(p => String(p.id) === String(logProjectId));
+      const res = await fetch(`${API_URL}/reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submitted_by: userId,
+          task_id: null,
+          project_id: isGeneral ? null : logProjectId,
+          project_name: isGeneral ? 'General' : (selectedProj?.name || 'General'),
+          content: logDescription.trim(),
+          hours_spent: 0,
+          progress: null,
+          status: 'submitted'
+        })
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        const optimisticEntry = {
+          ...saved,
+          task: {
+            title: null,
+            id: null,
+            project_id: isGeneral ? null : logProjectId,
+            project: { name: isGeneral ? 'General' : (selectedProj?.name || 'General'), id: isGeneral ? null : logProjectId }
+          },
+          user
+        };
+        setReports(prev => [optimisticEntry, ...prev]);
+        showToast('Daily work log saved successfully!', 'success');
+        setIsLogModalOpen(false);
+        setLogProjectId('general');
+        setLogProjectSearch('');
+        setIsProjDropdownOpen(false);
+        setLogDescription('');
+      } else {
+        showToast('Failed to save daily work log.', 'error');
+      }
+    } catch (err) {
+      console.error('Error saving work log:', err);
+      showToast('Error saving daily work log.', 'error');
+    } finally {
+      setSubmittingLog(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -208,6 +278,16 @@ export default function MyReports({ user }) {
             <p className="text-[12px] text-slate-900 font-normal">Your daily activity submissions, attendance timings, and hours worked</p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            {isProjectHead && (
+              <button
+                type="button"
+                onClick={() => setIsLogModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[12px] font-semibold cursor-pointer shadow-xs active:scale-95 transition-all"
+              >
+                <Plus size={14} className="stroke-[2.5]" />
+                <span>Log Daily Work</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExport}
@@ -342,12 +422,12 @@ export default function MyReports({ user }) {
                         )}
                       </td>
                       <td className="px-4 py-3 border border-slate-300">
-                        {report.isAttendanceOnly ? (
+                        {report.isAttendanceOnly || !report.task?.title ? (
                           <span className="text-slate-500 font-semibold">-</span>
                         ) : (
                           <>
                             <span className="block text-[13px] font-semibold text-slate-950">
-                              {report.task?.title || 'Assignment Task'}
+                              {report.task.title}
                             </span>
                             {report.progress !== undefined && report.progress !== null && (
                               <div className="flex items-center gap-2 mt-1">
@@ -416,6 +496,144 @@ export default function MyReports({ user }) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* PROJECT HEAD DAILY WORK LOG MODAL */}
+      {isLogModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="text-[17px] font-bold text-slate-950">Log Daily Work</h3>
+                <p className="text-[12px] text-slate-600">Record your work done for today</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLogModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogWorkSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-900 mb-1">Date</label>
+                <input
+                  type="text"
+                  value={formatDateToDMY(todayIso)}
+                  readOnly
+                  disabled
+                  className="w-full bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2 text-[13.5px] font-semibold text-slate-700 cursor-not-allowed"
+                />
+              </div>
+
+              <div className="relative">
+                <label className="block text-[12px] font-semibold text-slate-900 mb-1">Project / Category</label>
+                <button
+                  type="button"
+                  onClick={() => setIsProjDropdownOpen(prev => !prev)}
+                  className="w-full flex items-center justify-between bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-slate-950 focus:outline-none focus:border-orange-500 cursor-pointer"
+                >
+                  <span className="truncate">
+                    {logProjectId === 'general'
+                      ? 'General'
+                      : (projectsList.find(p => String(p.id) === String(logProjectId))?.name || 'General')}
+                  </span>
+                  <ChevronDown size={16} className={`text-slate-500 ml-2 shrink-0 transition-transform ${isProjDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isProjDropdownOpen && (
+                  <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-xl z-50 overflow-hidden">
+                    <div className="p-2 border-b border-slate-200 bg-slate-50">
+                      <div className="flex items-center bg-white border border-slate-300 focus-within:border-orange-500 rounded-lg px-2.5 py-1.5">
+                        <Search size={14} className="text-slate-500 mr-2 shrink-0" />
+                        <input
+                          type="text"
+                          autoFocus
+                          value={logProjectSearch}
+                          onChange={(e) => setLogProjectSearch(e.target.value)}
+                          placeholder="Search project..."
+                          className="w-full bg-transparent text-[13px] text-slate-950 focus:outline-none border-none"
+                        />
+                        {logProjectSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setLogProjectSearch('')}
+                            className="text-slate-500 hover:text-slate-900 cursor-pointer ml-1"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="max-h-48 overflow-y-auto py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogProjectId('general');
+                          setIsProjDropdownOpen(false);
+                          setLogProjectSearch('');
+                        }}
+                        className={`w-full text-left px-3.5 py-2 text-[13px] cursor-pointer hover:bg-orange-50 ${
+                          logProjectId === 'general' ? 'bg-orange-50 text-orange-700 font-semibold' : 'text-slate-900'
+                        }`}
+                      >
+                        General
+                      </button>
+                      {projectsList
+                        .filter((proj) => (proj.name || '').toLowerCase().includes(logProjectSearch.toLowerCase()))
+                        .map((proj) => (
+                          <button
+                            key={proj.id}
+                            type="button"
+                            onClick={() => {
+                              setLogProjectId(proj.id);
+                              setIsProjDropdownOpen(false);
+                              setLogProjectSearch('');
+                            }}
+                            className={`w-full text-left px-3.5 py-2 text-[13px] cursor-pointer hover:bg-orange-50 ${
+                              String(logProjectId) === String(proj.id) ? 'bg-orange-50 text-orange-700 font-semibold' : 'text-slate-900'
+                            }`}
+                          >
+                            {proj.name}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-900 mb-1">Description (Work Done) *</label>
+                <textarea
+                  required
+                  rows={4}
+                  value={logDescription}
+                  onChange={(e) => setLogDescription(e.target.value)}
+                  placeholder="Describe the work completed today..."
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-[13.5px] text-slate-950 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsLogModalOpen(false)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-[13px] font-semibold border border-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingLog}
+                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-[13px] font-semibold cursor-pointer shadow-xs"
+                >
+                  {submittingLog ? 'Saving...' : 'Save Work Log'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -67,7 +67,7 @@ export default function UIProvider({ children }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-4 bg-white border-2 rounded-xl shadow-2xl animate-fade-in transition-all duration-300 ${
+            className={`pointer-events-auto flex items-center gap-3 p-4 bg-white border-2 rounded-xl shadow-2xl animate-fade-in transition-all duration-300 ${
               toast.type === 'success' 
                 ? 'border-emerald-500 bg-emerald-100/90' 
                 : toast.type === 'error' 
@@ -75,7 +75,7 @@ export default function UIProvider({ children }) {
                 : 'border-slate-500 bg-slate-100'
             }`}
           >
-            <div className="shrink-0 mt-0.5">
+            <div className="shrink-0">
               {toast.type === 'success' && <CheckCircle size={19} className="text-emerald-800 stroke-[2.4]" />}
               {toast.type === 'error' && <AlertCircle size={19} className="text-red-800 stroke-[2.4]" />}
               {toast.type === 'info' && <Info size={19} className="text-blue-800 stroke-[2.4]" />}

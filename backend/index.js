@@ -299,13 +299,12 @@ app.post('/api/clients', async (req, res) => {
     created_at: new Date().toISOString()
   };
 
-  invalidateCache('clients', 'projects');
-  notifyDbChange('clients', { action: 'change' });
-
   const db = getDb();
   if (db) {
     try {
       await db.collection('clients').insertOne(newClient);
+      invalidateCache('clients', 'projects');
+      notifyDbChange('clients', { action: 'change' });
       return res.status(201).json(sanitizeDoc(newClient));
     } catch (err) {
       return res.status(500).json({ error: err.message });
@@ -313,6 +312,8 @@ app.post('/api/clients', async (req, res) => {
   }
 
   clientsStore.unshift(newClient);
+  invalidateCache('clients', 'projects');
+  notifyDbChange('clients', { action: 'change' });
   res.status(201).json(newClient);
 });
 
@@ -326,9 +327,6 @@ app.put('/api/clients/:id', async (req, res) => {
     updates.onboarded_at = updates.onboarded_at || new Date().toISOString();
   }
 
-  invalidateCache('clients', 'projects');
-  notifyDbChange('clients', { action: 'change' });
-
   const db = getDb();
   if (db) {
     try {
@@ -337,7 +335,11 @@ app.put('/api/clients/:id', async (req, res) => {
         { $set: updates },
         { returnDocument: 'after' }
       );
-      if (result) return res.json(sanitizeDoc(result));
+      if (result) {
+        invalidateCache('clients', 'projects');
+        notifyDbChange('clients', { action: 'change' });
+        return res.json(sanitizeDoc(result));
+      }
     } catch (err) {
       return res.status(500).json({ error: err.message });
     }
@@ -346,6 +348,8 @@ app.put('/api/clients/:id', async (req, res) => {
   const idx = clientsStore.findIndex(c => String(c.id) === String(id));
   if (idx !== -1) {
     clientsStore[idx] = { ...clientsStore[idx], ...updates };
+    invalidateCache('clients', 'projects');
+    notifyDbChange('clients', { action: 'change' });
     return res.json(clientsStore[idx]);
   }
   res.status(404).json({ error: 'Client not found' });
@@ -353,13 +357,13 @@ app.put('/api/clients/:id', async (req, res) => {
 
 app.delete('/api/clients/:id', async (req, res) => {
   const { id } = req.params;
-  invalidateCache('clients', 'projects');
-  notifyDbChange('clients', { action: 'change' });
 
   const db = getDb();
   if (db) {
     try {
       await db.collection('clients').deleteOne({ id: String(id) });
+      invalidateCache('clients', 'projects');
+      notifyDbChange('clients', { action: 'change' });
       return res.json({ message: 'Client deleted successfully' });
     } catch (err) {
       return res.status(500).json({ error: err.message });
@@ -367,6 +371,8 @@ app.delete('/api/clients/:id', async (req, res) => {
   }
 
   clientsStore = clientsStore.filter(c => String(c.id) !== String(id));
+  invalidateCache('clients', 'projects');
+  notifyDbChange('clients', { action: 'change' });
   res.json({ message: 'Client deleted successfully' });
 });
 
@@ -941,18 +947,23 @@ app.get('/api/reports', async (req, res) => {
       const userMap = new Map(users.map(u => [String(u.id), u]));
 
       const enriched = reports.map(r => {
-        const t = taskMap.get(String(r.task_id));
-        const p = t ? projMap.get(String(t.project_id)) : null;
+        const t = r.task_id ? taskMap.get(String(r.task_id)) : null;
+        const p = t
+          ? projMap.get(String(t.project_id))
+          : (r.project_id ? projMap.get(String(r.project_id)) : null);
         const u = userMap.get(String(r.submitted_by));
+        const resolvedProject = p
+          ? { name: p.name, id: p.id }
+          : (r.project_name ? { name: r.project_name, id: null } : null);
         return {
           ...sanitizeDoc(r),
           task: t ? { 
             title: t.title, 
             id: t.id,
             project_id: t.project_id,
-            project: p ? { name: p.name, id: p.id } : null
-          } : null,
-          user: u ? { full_name: u.full_name, email: u.email } : null
+            project: resolvedProject
+          } : (resolvedProject ? { title: null, id: null, project_id: r.project_id || null, project: resolvedProject } : null),
+          user: u ? { full_name: u.full_name, email: u.email, department: u.department, role: u.role } : null
         };
       });
 
@@ -964,63 +975,71 @@ app.get('/api/reports', async (req, res) => {
   }
 
   const enrichedStore = reportsStore.map(r => {
-    const t = tasksStore.find(x => String(x.id) === String(r.task_id));
-    const p = t ? projectsStore.find(pr => String(pr.id) === String(t.project_id)) : null;
+    const t = r.task_id ? tasksStore.find(x => String(x.id) === String(r.task_id)) : null;
+    const p = t
+      ? projectsStore.find(pr => String(pr.id) === String(t.project_id))
+      : (r.project_id ? projectsStore.find(pr => String(pr.id) === String(r.project_id)) : null);
     const u = usersStore.find(us => String(us.id) === String(r.submitted_by));
+    const resolvedProject = p
+      ? { name: p.name, id: p.id }
+      : (r.project_name ? { name: r.project_name, id: null } : null);
     return {
       ...r,
       task: t ? {
         title: t.title,
         id: t.id,
         project_id: t.project_id,
-        project: p ? { name: p.name, id: p.id } : null
-      } : null,
-      user: u ? { full_name: u.full_name, email: u.email } : null
+        project: resolvedProject
+      } : (resolvedProject ? { title: null, id: null, project_id: r.project_id || null, project: resolvedProject } : null),
+      user: u ? { full_name: u.full_name, email: u.email, department: u.department, role: u.role } : null
     };
   });
   res.json(enrichedStore);
 });
 
 app.post('/api/reports', async (req, res) => {
-  const { task_id, submitted_by, content, hours_spent, progress, status } = req.body;
+  const { task_id, project_id, project_name, submitted_by, content, hours_spent, progress, status } = req.body;
   const newReport = {
     id: genId(),
-    task_id: String(task_id),
+    task_id: task_id ? String(task_id) : null,
+    project_id: project_id ? String(project_id) : null,
+    project_name: project_name || null,
     submitted_by: String(submitted_by),
     content,
     hours_spent: Number(hours_spent) || 0,
-    progress: progress !== undefined ? Number(progress) : 0,
+    progress: progress !== undefined && progress !== null ? Number(progress) : null,
     status: status || 'submitted',
     created_at: new Date().toISOString()
   };
-
-  invalidateCache('reports', 'tasks', 'timesheets');
-  notifyDbChange('reports', { action: 'change' });
 
   const db = getDb();
   if (db) {
     try {
       await db.collection('reports').insertOne(newReport);
 
-      if (progress !== undefined) {
+      if (newReport.task_id && newReport.progress !== null) {
         await db.collection('tasks').updateOne(
-          { id: String(task_id) },
-          { $set: { progress: Number(progress) } }
+          { id: String(newReport.task_id) },
+          { $set: { progress: Number(newReport.progress) } }
         );
       }
 
-      const task = await db.collection('tasks').findOne({ id: String(task_id) });
-      if (task) {
-        const project = await db.collection('projects').findOne({ id: String(task.project_id) });
-        if (project && project.project_head_id) {
-          await createNotification(
-            project.project_head_id,
-            'Daily Report Logged',
-            `Work update logged for task "${task.title}": ${hours_spent} hours.`
-          );
+      if (newReport.task_id) {
+        const task = await db.collection('tasks').findOne({ id: String(newReport.task_id) });
+        if (task) {
+          const project = await db.collection('projects').findOne({ id: String(task.project_id) });
+          if (project && project.project_head_id) {
+            await createNotification(
+              project.project_head_id,
+              'Daily Report Logged',
+              `Work update logged for task "${task.title}": ${hours_spent} hours.`
+            );
+          }
         }
       }
 
+      invalidateCache('reports', 'tasks', 'timesheets');
+      notifyDbChange('reports', { action: 'change' });
       return res.status(201).json(sanitizeDoc(newReport));
     } catch (err) {
       return res.status(500).json({ error: err.message });

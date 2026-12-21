@@ -32,10 +32,31 @@ export default function LeavesPermissions({ user }) {
 
   // Apply modal states
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
-  const [requestType, setRequestType] = useState('permission');
+  const [requestType, setRequestType] = useState('casual');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
   const [days, setDays] = useState(1);
+
+  // Auto-calculate leave days from startDate to endDate, excluding Sundays
+  useEffect(() => {
+    if (!startDate || !endDate) return;
+    const [sy, sm, sd] = startDate.split('-').map(Number);
+    const [ey, em, ed] = endDate.split('-').map(Number);
+    if (!sy || !sm || !sd || !ey || !em || !ed) return;
+    const start = new Date(sy, sm - 1, sd);
+    const end = new Date(ey, em - 1, ed);
+    if (end < start) {
+      setDays(0);
+      return;
+    }
+    let count = 0;
+    const cursor = new Date(start);
+    while (cursor <= end) {
+      if (cursor.getDay() !== 0) count += 1; // Exclude Sunday (0)
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    setDays(requestType === 'half_day' && count === 1 ? 0.5 : count);
+  }, [startDate, endDate, requestType]);
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -182,7 +203,7 @@ export default function LeavesPermissions({ user }) {
         setIsApplyModalOpen(false);
         setReason('');
         setDays(1);
-        setRequestType('permission');
+        setRequestType('casual');
         loadData();
       } else {
         showToast('Failed to submit request', 'error');
@@ -201,8 +222,8 @@ export default function LeavesPermissions({ user }) {
     return list.filter(l => l.status === statusFilter);
   };
 
-  const displayedMyLeaves = filterList(myLeaves);
-  const displayedTeamLeaves = filterList(teamLeaves);
+  const displayedMyLeaves = [...filterList(myLeaves)].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  const displayedTeamLeaves = [...filterList(teamLeaves)].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
   // Leave counts summary
   const myPendingCount = myLeaves.filter(l => l.status === 'pending').length;
@@ -257,20 +278,16 @@ export default function LeavesPermissions({ user }) {
       {/* TABS & FILTER BAR WITH APPLY ACTION INLINE */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-300 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
-          <button
+          <div
             onClick={() => setActiveTab('my_requests')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'my_requests'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-900 hover:bg-slate-100 border border-slate-300'
-            }`}
+            className="flex items-center gap-3 text-[13.5px] font-medium text-slate-700 cursor-pointer whitespace-nowrap px-1 py-1.5"
           >
-            <Clock size={15} />
-            <span>My Applications & History</span>
-            <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'my_requests' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-900'}`}>
-              {myLeaves.length}
-            </span>
-          </button>
+            <span>Total: <strong className="text-slate-950">{myLeaves.length}</strong></span>
+            <span className="text-slate-400">&bull;</span>
+            <span>Pending: <strong className="text-amber-700">{myLeaves.filter(l => l.status === 'pending').length}</strong></span>
+            <span className="text-slate-400">&bull;</span>
+            <span>Approved: <strong className="text-emerald-700">{myLeaves.filter(l => l.status === 'approved').length}</strong></span>
+          </div>
 
           {(isProjectHead || isAdmin) && (
             <button
@@ -311,7 +328,7 @@ export default function LeavesPermissions({ user }) {
             className="flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md cursor-pointer whitespace-nowrap"
           >
             <Plus size={15} className="stroke-[2.5]" />
-            <span>Apply Leave / Permission</span>
+            <span>Apply Leave</span>
           </button>
         </div>
       </div>
@@ -327,7 +344,7 @@ export default function LeavesPermissions({ user }) {
           <div className="p-4 border-b border-slate-300 bg-slate-50 flex items-center justify-between">
             <div>
               <h3 className="text-[16px] font-semibold text-slate-950">My Request History</h3>
-              <p className="text-[12px] text-slate-900 font-normal">Real-time status of your permissions and leave applications</p>
+              <p className="text-[12px] text-slate-900 font-normal">Real-time status of your leave applications</p>
             </div>
             <span className="text-[12px] font-medium text-slate-900">
               Showing {displayedMyLeaves.length} application(s)
@@ -347,7 +364,7 @@ export default function LeavesPermissions({ user }) {
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
-                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[130px] whitespace-nowrap">Applied Date</th>
                 </tr>
               </thead>
               <tbody>
@@ -400,26 +417,34 @@ export default function LeavesPermissions({ user }) {
                     </td>
                     <td className="px-4 py-3 border border-slate-300 text-[12.5px] font-normal text-slate-950 max-w-[220px]">
                       {item.remarks ? (
-                        <div
-                          className={`p-2 rounded-lg border text-[12px] leading-tight cursor-default ${
-                            item.status === 'approved'
-                              ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
-                              : item.status === 'rejected'
-                              ? 'bg-red-50/70 border-red-300 text-red-950'
-                              : 'bg-slate-50 border-slate-300 text-slate-950'
-                          }`}
-                          title={item.remarks}
-                        >
-                          <span className="font-semibold text-[10.5px] block uppercase tracking-wider mb-0.5 opacity-90">
-                            {item.status === 'approved' ? 'Approval Note:' : item.status === 'rejected' ? 'Rejection Reason:' : 'Remark:'}
-                          </span>
-                          <span className="block truncate">{item.remarks}</span>
+                        <div className="relative group">
+                          <div
+                            className={`p-2 rounded-lg border text-[12px] leading-tight cursor-default ${
+                              item.status === 'approved'
+                                ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
+                                : item.status === 'rejected'
+                                ? 'bg-red-50/70 border-red-300 text-red-950'
+                                : 'bg-slate-50 border-slate-300 text-slate-950'
+                            }`}
+                          >
+                            <span className="font-semibold text-[10.5px] block uppercase tracking-wider mb-0.5 opacity-90">
+                              {item.status === 'approved' ? 'Approval Note:' : item.status === 'rejected' ? 'Rejection Reason:' : 'Remark:'}
+                            </span>
+                            <span className="block truncate">{item.remarks}</span>
+                          </div>
+                          <div className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-64 p-3 rounded-xl bg-slate-900 text-white text-[12px] leading-relaxed shadow-xl">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                              {item.status === 'approved' ? 'Approval Note' : item.status === 'rejected' ? 'Rejection Reason' : 'Remark'}
+                            </span>
+                            <p className="whitespace-normal break-words">{item.remarks}</p>
+                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
+                          </div>
                         </div>
                       ) : (
                         <span className="text-slate-700 italic text-[11.5px]">No remarks provided</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-900 font-normal">
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-900 font-normal whitespace-nowrap">
                       {formatDateToDMY(item.created_at)}
                     </td>
                   </tr>
@@ -471,7 +496,7 @@ export default function LeavesPermissions({ user }) {
               <p className="text-[12px] text-slate-900 font-normal">
                 {isProjectHead 
                   ? 'Audit records of team members allocated to your workspaces. Approvals are managed by the Executive Admin.'
-                  : 'Complete log of employee leave and permission requests across all departments.'}
+                  : 'Complete log of employee leave requests across all departments.'}
               </p>
             </div>
             <span className="text-[12px] font-medium text-slate-900">
@@ -493,7 +518,7 @@ export default function LeavesPermissions({ user }) {
                   <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-28">Status</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[170px]">Reviewed By</th>
                   <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[190px]">Review Remarks</th>
-                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 w-36">Applied Date</th>
+                  <th className="px-4 py-3 text-[13.5px] font-semibold border border-slate-300 min-w-[130px] whitespace-nowrap">Applied Date</th>
                   {(isAdmin || isProjectHead) && (
                     <th className="px-4 py-3 text-[13.5px] font-semibold text-center border border-slate-300 w-32">Actions</th>
                   )}
@@ -569,7 +594,7 @@ export default function LeavesPermissions({ user }) {
                         <span className="text-slate-700 italic text-[11.5px]">No remarks added</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-900 font-normal">
+                    <td className="px-4 py-3 border border-slate-300 text-[12px] text-slate-900 font-normal whitespace-nowrap">
                       {formatDateToDMY(item.created_at)}
                     </td>
                     {(isAdmin || isProjectHead) && (
@@ -654,7 +679,7 @@ export default function LeavesPermissions({ user }) {
                   <Calendar size={20} className="stroke-[2.5]" />
                 </div>
                 <div>
-                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Apply Leave or Permission</h3>
+                  <h3 className="text-[17px] font-semibold text-slate-950 leading-tight">Apply Leave</h3>
                   <p className="text-[12px] text-slate-700 font-normal mt-0.5">
                     Submits request directly to administration
                   </p>
@@ -688,7 +713,6 @@ export default function LeavesPermissions({ user }) {
                   onChange={(e) => setRequestType(e.target.value)}
                   className="w-full bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2 text-[13px] font-normal text-slate-950 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 >
-                  <option value="permission">Official Permission / Short Leave</option>
                   <option value="half_day">Half Day Leave</option>
                   <option value="casual">Casual Leave</option>
                   <option value="sick">Sick Leave</option>

@@ -124,8 +124,11 @@ export default function ClientManagement() {
   const [projectHeads, setProjectHeads] = useState([]);
   const [originalProjects, setOriginalProjects] = useState([]);
 
-  const loadData = async () => {
+  const loadData = async (forceRefresh = false) => {
     try {
+      if (forceRefresh) {
+        invalidateClientCache();
+      }
       const [clientsRes, projectsRes, usersRes] = await Promise.all([
         cachedFetch(`${API_URL}/clients`),
         cachedFetch(`${API_URL}/projects`),
@@ -314,7 +317,7 @@ export default function ClientManagement() {
 
       setIsClientModalOpen(false);
       resetClientForm();
-      loadData();
+      await loadData(true);
     } catch (err) {
       console.error(err);
       showToast('Error saving client records', 'error');
@@ -332,7 +335,7 @@ export default function ClientManagement() {
           const res = await fetch(`${API_URL}/clients/${id}`, { method: 'DELETE' });
           if (res.ok) {
             showToast('Client profile permanently deleted', 'success');
-            loadData();
+            loadData(true);
           } else {
             showToast('Failed to delete client', 'error');
           }
@@ -389,7 +392,7 @@ export default function ClientManagement() {
         setBudgetBase64('');
         setProposalFileName('');
         setProposalBase64('');
-        loadData();
+        loadData(true);
       }
     } catch (e) {
       console.error(e);
@@ -446,7 +449,7 @@ export default function ClientManagement() {
         setEditingFileName('');
         setEditingFileBase64('');
         showToast('Interaction archive note updated', 'success');
-        loadData();
+        loadData(true);
       }
     } catch (e) {
       console.error(e);
@@ -529,12 +532,19 @@ export default function ClientManagement() {
   // Sorting & Filtering
   const getSortedClients = (clientList) => {
     const todayStr = new Date().toISOString().split('T')[0];
+    const getLatestTimestamp = (client) => {
+      const lastNote = client.follow_up_notes?.length > 0
+        ? client.follow_up_notes[client.follow_up_notes.length - 1]
+        : null;
+      const dateStr = lastNote?.date || client.updated_at || client.created_at || 0;
+      return new Date(dateStr).getTime() || 0;
+    };
     return [...clientList].sort((a, b) => {
       const isDueA = a.next_followup_date && a.next_followup_date <= todayStr;
       const isDueB = b.next_followup_date && b.next_followup_date <= todayStr;
       if (isDueA && !isDueB) return -1;
       if (!isDueA && isDueB) return 1;
-      return 0;
+      return getLatestTimestamp(b) - getLatestTimestamp(a);
     });
   };
 
@@ -685,7 +695,7 @@ export default function ClientManagement() {
         <>
           {/* ==================== KANBAN BOARD VIEW ==================== */}
           {viewMode === 'kanban' && (
-            <div className="flex gap-4 overflow-x-auto pb-4 items-start w-full min-h-[600px]">
+            <div className="flex gap-4 overflow-x-auto pb-2 items-stretch w-full h-[calc(100vh-200px)] min-h-[480px]">
               {STATUS_ORDER.map(status => {
                 const columnClients = finalSortedClients.filter(c => c.status === status);
                 const theme = STATUS_THEMES[status] || STATUS_THEMES.initiated;
@@ -694,10 +704,10 @@ export default function ClientManagement() {
                     key={status}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => handleDrop(e, status)}
-                    className={`border rounded-xl p-4 w-[280px] shrink-0 flex flex-col min-h-[500px] shadow-sm transition-all duration-300 ${theme.bg}`}
+                    className={`border rounded-xl p-4 w-[280px] shrink-0 flex flex-col h-full overflow-hidden shadow-sm transition-all duration-300 ${theme.bg}`}
                   >
                     {/* Column Header */}
-                    <div className={`flex items-center justify-between pb-3 mb-4 border-b border-slate-350 ${theme.headerBg} -mx-4 -mt-4 p-3 rounded-t-xl`}>
+                    <div className={`flex items-center justify-between pb-3 mb-3 border-b border-slate-300 shrink-0 ${theme.headerBg} -mx-4 -mt-4 p-3 rounded-t-xl`}>
                       <span className="text-[12px] font-semibold uppercase tracking-wider capitalize">
                         {status === 'inprogress' ? 'In Progress' : status}
                       </span>
@@ -707,7 +717,7 @@ export default function ClientManagement() {
                     </div>
 
                     {/* Cards List */}
-                    <div className="flex-1 space-y-3">
+                    <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
                       {columnClients.map(client => {
                         const clientProjects = projects.filter(p => p.client_id === client.id);
                         const isActionDue = client.next_followup_date && client.next_followup_date <= todayString;
