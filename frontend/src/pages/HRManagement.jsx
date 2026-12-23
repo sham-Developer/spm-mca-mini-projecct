@@ -1570,7 +1570,7 @@ export default function HRManagement({ user }) {
                           dept: `${r.user?.designation || 'Staff'} - ${r.user?.department || 'General'}`,
                           morning_io: `In: ${mIn} | Out: ${mOut}`,
                           afternoon_io: `In: ${aIn} | Out: ${aOut}`,
-                          hours: `${r.hours_spent || 0} hrs`,
+                          hours: `${calcAttendanceHours(att)} hrs`,
                           project: r.isAttendanceOnly ? '-' : (r.task?.project?.name || 'General Project'),
                           task: r.isAttendanceOnly || !r.task?.title ? '-' : r.task.title,
                           report: r.isAttendanceOnly ? '-' : (r.content || ''),
@@ -1744,7 +1744,7 @@ export default function HRManagement({ user }) {
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-center whitespace-nowrap">
                             <span className="text-[13px] font-semibold text-slate-950">
-                              {report.hours_spent || 0} hrs
+                              {calcAttendanceHours(att)} hrs
                             </span>
                           </td>
                           <td className="px-4 py-3 border border-slate-300 text-[13px] font-medium text-slate-950">
